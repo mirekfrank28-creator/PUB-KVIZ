@@ -55,19 +55,32 @@ function renderAccount(){
  }
 }
 async function createProfile(){
- if(!db||!user){
-  say('Účet zatím nejde vytvořit. V Supabase je potřeba zapnout Anonymous Sign-Ins; nejde o Google ani registraci e-mailem.');
-  return;
- }
+ if(!db||!user){say('Nepodařilo se připravit hráčský účet. Zkus obnovit stránku.');return}
  const name=$('nickname').value.trim().replace(/\s+/g,' ');
  if(name.length<2||name.length>18){say('Přezdívka musí mít 2 až 18 znaků.');return}
+ let email='',password='';
+ if(playMode==='competition'){
+  email=$('competition-email').value.trim().toLowerCase();
+  password=$('competition-password').value;
+  const confirm=$('competition-password-confirm').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('competition-register-status').textContent='Zadej platný e-mail.';return}
+  if(password.length<8){$('competition-register-status').textContent='Heslo musí mít alespoň 8 znaků.';return}
+  if(password!==confirm){$('competition-register-status').textContent='Hesla se neshodují.';return}
+ }
  $('create-profile').disabled=true;
  try{
   const {data,error}=await db.from('player_profiles').insert({user_id:user.id,nickname:name}).select().single();
   if(error)throw error;profile=data;nicknameStep=false;renderAccount();
   if(playMode==='fun'){say('Profil je připraven. Jdeme na to!');await start();}
-  else{say('Skvělé! Teď si vytvoř účet v části Registrace nebo se přihlas. Soutěžní kvíz se spustí až po přihlášení.');$('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});$('recovery-email')?.focus();}
- }catch(e){say(friendlyError(e))}finally{$('create-profile').disabled=false}
+  else{
+   const {error:authError}=await db.auth.updateUser({email,password},{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});
+   if(authError)throw authError;
+   $('competition-register-status').textContent='Potvrď odkaz, který jsme poslali na e-mail. Potom se přihlas a můžeš soutěžit.';
+   say('Účet je vytvořen. Ještě potvrď e-mail – soutěžní kvíz se odemkne po přihlášení.');
+   $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+ }catch(e){say(friendlyError(e));if(playMode==='competition')$('competition-register-status').textContent=friendlyError(e)}
+ finally{$('create-profile').disabled=false}
 }
 async function loadHistory(){
  if(!profile)return;
@@ -202,7 +215,7 @@ function beginCompetition(){
   $('profile-home')?.classList.remove('hidden');
   $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});
   $('restore-box')?.classList.remove('hidden');
-  say('🏆 Na soutěžní režim potřebuješ účet. Přihlas se nebo dokonči registraci e-mailem.');
+  say('🏆 Na soutěžní režim potřebuješ účet. Přihlas se e-mailem a heslem.');
  }
 }
 function pragueParts(date){
