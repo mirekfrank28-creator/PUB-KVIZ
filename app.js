@@ -110,7 +110,7 @@ function renderAccount(){
  $('account-status').textContent=profile?'Profil je připraven. Tvoje výsledky se ukládají pod tento účet.':'';
  $('top-auth-open').textContent=profile?'Můj účet':'Přihlásit se';
  if(profile){
-  $('profile-name').textContent=profile.nickname;$('profile-avatar').textContent=profile.avatar||'🍺';
+  $('profile-name').textContent=profile.nickname;$('profile-avatar').textContent=profile.avatar||'🍺';selectedProfileAvatar=profile.avatar||'🍺';
   $('nickname').value=profile.nickname;
   $('profile-age').value=profile.age??'';
   $('profile-city').value=profile.city||'';
