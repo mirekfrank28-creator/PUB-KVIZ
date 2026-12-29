@@ -170,8 +170,16 @@ async function init(){
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
  $('restore-account')?.addEventListener('click',restoreAccount);
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
- db.auth.onAuthStateChange(async(event,session)=>{
-  if(session?.user){user=session.user;try{await loadProfile();await board()}catch(e){say(friendlyError(e))}}
+ db.auth.onAuthStateChange((event,session)=>{
+  if(session?.user){
+   user=session.user;
+   setTimeout(async()=>{
+    try{
+     if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
+     await loadProfile();await board();
+    }catch(e){say(friendlyError(e))}
+   },0);
+  }
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
