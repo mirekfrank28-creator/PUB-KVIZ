@@ -120,6 +120,21 @@
       <div id="profile-home" class="profile-box hidden">
         <div class="profile-head"><div class="avatar" id="profile-avatar">🍺</div><div><strong id="profile-name"></strong><small>Tvůj hráčský profil</small></div></div>
         <div class="profile-stats" id="profile-stats"></div>
+        <section class="profile-editor" aria-label="Veřejný profil">
+          <div class="section-head"><h3>Veřejný profil</h3><span class="muted">Dobrovolné údaje</span></div>
+          <p class="hint">Ostatní hráči uvidí tvůj avatar, vyplněné údaje a odehrané soutěžní hry. E-mail se nikdy nezobrazuje.</p>
+          <div class="avatar-picker" id="avatar-picker" aria-label="Vyber avatar">
+            <button type="button" data-avatar="🍺" aria-label="Pivo">🍺</button><button type="button" data-avatar="🦊" aria-label="Liška">🦊</button><button type="button" data-avatar="🐼" aria-label="Panda">🐼</button><button type="button" data-avatar="🐯" aria-label="Tygr">🐯</button><button type="button" data-avatar="🦁" aria-label="Lev">🦁</button><button type="button" data-avatar="🐸" aria-label="Žába">🐸</button><button type="button" data-avatar="🦉" aria-label="Sova">🦉</button><button type="button" data-avatar="🐺" aria-label="Vlk">🐺</button><button type="button" data-avatar="🚀" aria-label="Raketa">🚀</button><button type="button" data-avatar="🎮" aria-label="Hráč">🎮</button><button type="button" data-avatar="🏆" aria-label="Šampion">🏆</button><button type="button" data-avatar="👑" aria-label="Král">👑</button>
+          </div>
+          <div class="profile-fields">
+            <label>Věk <input id="profile-age" type="number" min="13" max="120" placeholder="Např. 28"></label>
+            <label>Město <input id="profile-city" maxlength="80" placeholder="Např. Plzeň"></label>
+            <label>Vzdělání <input id="profile-education" maxlength="100" placeholder="Např. Středoškolské"></label>
+            <label>Povolání <input id="profile-occupation" maxlength="100" placeholder="Např. Technik"></label>
+          </div>
+          <button type="button" class="secondary" id="save-public-profile">Uložit veřejný profil</button>
+          <span class="profile-save-status" id="profile-save-status" aria-live="polite"></span>
+        </section>
         <div class="section-head"><h3>Moje historie</h3><span class="muted">Posledních 50 her</span></div>
         <div id="my-history" class="history-list"></div>
         <div class="account-box hidden" id="signed-in-controls">
