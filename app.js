@@ -41,7 +41,8 @@ function renderAccount(){
  $('profile-create').classList.toggle('hidden',!!profile||!nicknameStep);
  $('profile-home').classList.toggle('hidden',!profile);
  $('play').classList.toggle('hidden',!profile);
- $('start-intro').classList.toggle('hidden',!!profile);
+ $('start-intro').classList.remove('hidden');
+ $('start-intro').innerHTML=profile?'HRÁT DALŠÍ KVÍZ <span>→</span>':'HRÁT KVÍZ <span>→</span>';
  $('account-status').textContent=profile?'Profil je připraven. Tvoje výsledky se ukládají pod tento účet.':'';
  if(profile){
   $('profile-name').textContent=profile.nickname;$('profile-avatar').textContent=profile.avatar||'🍺';
@@ -136,12 +137,13 @@ function setupNavigation(){
  const nav=[...document.querySelectorAll('.nav-item')];
  nav.forEach(button=>button.addEventListener('click',()=>{
   nav.forEach(x=>x.classList.toggle('active',x===button));
-  const target=button.dataset.view==='hall'?'hall':button.dataset.view==='profile'?(profile?'profile-home':'profile-create'):'home';
-  const node=$(target);
-  if(node){node.scrollIntoView({behavior:'smooth',block:'start'});}
-  if(button.dataset.view==='profile'&&!profile){
-   say('Nejdřív si vytvoř hráčský profil. Zadej přezdívku a potvrď vytvoření.');
-   setTimeout(()=>$('nickname')?.focus(),350);
+  if(button.dataset.view==='hall'){
+   $('hall')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }else if(button.dataset.view==='profile'){
+   if(profile){$('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});}
+   else{beginFlow();}
+  }else{
+   $('home')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
  }));
  const daily=$('home')?.querySelector('.daily-choice');
