@@ -147,3 +147,118 @@ grant execute on function public.pubkviz_start(text) to anon,authenticated;
 grant execute on function public.pubkviz_question(text) to anon,authenticated;
 grant execute on function public.pubkviz_answer(text,smallint) to anon,authenticated;
 grant select on public.leaderboard_public to anon,authenticated;
+
+
+-- Migration: promichani moznosti pro kazde herni kolo a vyhodnoceni podle zobrazenych moznosti.
+alter table public.session_questions
+  add column if not exists display_options jsonb,
+  add column if not exists display_correct_index smallint;
+
+create or replace function public.pubkviz_question(p_token text)
+returns jsonb language plpgsql security definer
+set search_path=public,extensions as $function$
+declare s public.quiz_sessions%rowtype; q record; v_options jsonb; v_correct smallint;
+begin
+  select * into s from public.quiz_sessions
+  where token_hash=encode(digest(convert_to(coalesce(p_token,''),'UTF8'),'sha256'),'hex') for update;
+  if not found then raise exception 'Neplatná herní relace.'; end if;
+  if s.completed_at is not null then raise exception 'Kvíz už byl dokončen.'; end if;
+  select sq.position,sq.shown_at,sq.display_options,sq.display_correct_index,
+         qb.category,qb.question_text,qb.options
+  into q from public.session_questions sq
+  join public.question_bank qb on qb.id=sq.question_id
+  where sq.session_id=s.id and sq.position=s.current_position for update of sq;
+  if not found then raise exception 'Otázka nebyla nalezena.'; end if;
+  if q.display_options is null then
+    with shuffled as (
+      select e.value as option_value,e.ordinality,
+             row_number() over(order by random())-1 as new_index
+      from jsonb_array_elements(q.options) with ordinality as e(value,ordinality)
+    )
+    select jsonb_agg(option_value order by new_index),
+           max(new_index) filter(where ordinality-1 =
+             (select qb.correct_index from public.session_questions sq2
+              join public.question_bank qb on qb.id=sq2.question_id
+              where sq2.session_id=s.id and sq2.position=s.current_position))
+    into v_options,v_correct from shuffled;
+    update public.session_questions
+    set display_options=v_options,display_correct_index=v_correct,
+        shown_at=coalesce(shown_at,clock_timestamp())
+    where session_id=s.id and position=s.current_position
+    returning display_options,display_correct_index,shown_at
+    into q.display_options,q.display_correct_index,q.shown_at;
+  elsif q.shown_at is null then
+    update public.session_questions set shown_at=clock_timestamp()
+    where session_id=s.id and position=s.current_position returning shown_at into q.shown_at;
+  end if;
+  return jsonb_build_object('position',q.position,'category',q.category,
+    'question',q.question_text,'options',q.display_options,'seconds',5);
+end $function$;
+
+create or replace function public.pubkviz_answer(p_token text,p_choice smallint)
+returns jsonb language plpgsql security definer
+set search_path=public,extensions as $function$
+declare s public.quiz_sessions%rowtype; sq public.session_questions%rowtype;
+q public.question_bank%rowtype; v_elapsed numeric; v_points integer:=0;
+v_bonus integer:=0; v_base integer:=0; v_correct boolean:=false;
+v_done boolean:=false; v_correct_index smallint;
+begin
+  select * into s from public.quiz_sessions
+  where token_hash=encode(digest(convert_to(coalesce(p_token,''),'UTF8'),'sha256'),'hex') for update;
+  if not found or s.completed_at is not null then raise exception 'Neplatná nebo ukončená relace.'; end if;
+  select * into sq from public.session_questions
+  where session_id=s.id and position=s.current_position for update;
+  if not found or sq.answered_at is not null or sq.shown_at is null then
+    raise exception 'Odpověď nelze přijmout.';
+  end if;
+  v_elapsed:=extract(epoch from (clock_timestamp()-sq.shown_at));
+  if v_elapsed < 0 or v_elapsed > 5.35 then p_choice:=null; end if;
+  select * into q from public.question_bank where id=sq.question_id;
+  v_correct_index:=coalesce(sq.display_correct_index,q.correct_index);
+  v_correct:=p_choice is not null and p_choice=v_correct_index;
+  if v_correct then
+    v_base:=100; v_bonus:=greatest(0,least(50,floor((5.0-v_elapsed)*10)::integer));
+    v_points:=v_base+v_bonus;
+  end if;
+  update public.session_questions set answered_at=clock_timestamp(),
+    chosen_index=p_choice,awarded_points=v_points
+  where session_id=s.id and position=s.current_position;
+  update public.quiz_sessions set total_points=total_points+v_points,
+    correct_count=correct_count+case when v_correct then 1 else 0 end,
+    current_position=current_position+1 where id=s.id returning * into s;
+  if s.current_position>20 then
+    update public.quiz_sessions set completed_at=clock_timestamp() where id=s.id;
+    v_done:=true;
+  end if;
+  return jsonb_build_object('correct',v_correct,'points',v_points,
+    'base_points',v_base,'speed_bonus',v_bonus,'elapsed_seconds',round(v_elapsed::numeric,2),
+    'finished',v_done,'score',s.total_points,'correct_answers',s.correct_count);
+end $function$;
+
+create or replace function public.pubkviz_review(p_token text)
+returns jsonb language plpgsql security definer
+set search_path=public,extensions as $function$
+declare v_session public.quiz_sessions%rowtype; v_questions jsonb;
+begin
+  select * into v_session from public.quiz_sessions
+  where token_hash=encode(digest(convert_to(coalesce(p_token,''),'UTF8'),'sha256'),'hex');
+  if not found then raise exception 'Neplatná herní relace.'; end if;
+  if v_session.completed_at is null then
+    raise exception 'Vyhodnocení je dostupné až po dokončení kvízu.';
+  end if;
+  select jsonb_agg(jsonb_build_object(
+    'position',sq.position,'category',qb.category,'question',qb.question_text,
+    'options',coalesce(sq.display_options,qb.options),
+    'correct_index',coalesce(sq.display_correct_index,qb.correct_index),
+    'chosen_index',sq.chosen_index,
+    'correct',sq.chosen_index=coalesce(sq.display_correct_index,qb.correct_index),
+    'points',sq.awarded_points,
+    'base_points',case when sq.chosen_index=coalesce(sq.display_correct_index,qb.correct_index) then 100 else 0 end,
+    'speed_bonus',greatest(0,sq.awarded_points-100),'explanation',qb.explanation
+  ) order by sq.position) into v_questions
+  from public.session_questions sq join public.question_bank qb on qb.id=sq.question_id
+  where sq.session_id=v_session.id;
+  return jsonb_build_object('nickname',v_session.nickname,'score',v_session.total_points,
+    'correct_answers',v_session.correct_count,'total_questions',20,
+    'questions',coalesce(v_questions,'[]'::jsonb));
+end $function$;
