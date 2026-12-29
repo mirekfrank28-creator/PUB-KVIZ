@@ -389,3 +389,5 @@ body.quiz-active #game{display:flex!important;position:relative;z-index:9999;min
 @media(prefers-reduced-motion:reduce){.auth-notice-dialog{animation:none}}
 
 @media(max-width:480px){.hall-tabs{gap:3px;padding:4px}.hall-tab{font-size:10px;padding:0 2px;min-height:38px}}
+
+.board-reset-countdown{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 4px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:#111b2a;color:var(--muted);font-size:11px}.board-reset-countdown strong{font-variant-numeric:tabular-nums;color:var(--lime);font-size:15px;white-space:nowrap;font-weight:900}
