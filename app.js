@@ -5,7 +5,7 @@ const cfg=window.PUBKVIZ_CONFIG||{};
 const db=window.supabase?.createClient&&cfg.supabaseUrl&&cfg.supabasePublishableKey
  ?window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
  :null;
-let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null;
+let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false;
 const TOKEN_KEY='pubkviz_active_token_v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(s){const el=$('status');if(el)el.textContent=s}
@@ -38,10 +38,11 @@ async function loadProfile(){
  renderAuthStatus();renderAccount();
 }
 function renderAccount(){
- $('profile-create').classList.toggle('hidden',!!profile);
+ $('profile-create').classList.toggle('hidden',!!profile||!nicknameStep);
  $('profile-home').classList.toggle('hidden',!profile);
  $('play').classList.toggle('hidden',!profile);
- $('account-status').textContent=profile?'Profil je připraven. Tvoje výsledky se ukládají pod tento účet.':'Vytvoř si přezdívku a založ svůj hráčský profil.';
+ $('start-intro').classList.toggle('hidden',!!profile);
+ $('account-status').textContent=profile?'Profil je připraven. Tvoje výsledky se ukládají pod tento účet.':'';
  if(profile){
   $('profile-name').textContent=profile.nickname;$('profile-avatar').textContent=profile.avatar||'🍺';
   $('nickname').value=profile.nickname;
@@ -58,7 +59,7 @@ async function createProfile(){
  $('create-profile').disabled=true;
  try{
   const {data,error}=await db.from('player_profiles').insert({user_id:user.id,nickname:name}).select().single();
-  if(error)throw error;profile=data;renderAccount();say('Profil vytvořen. Vítej v PUB KVÍZU!');
+  if(error)throw error;profile=data;nicknameStep=false;renderAccount();say('Profil vytvořen. Vítej v PUB KVÍZU!');await start();
  }catch(e){say(friendlyError(e))}finally{$('create-profile').disabled=false}
 }
 async function loadHistory(){
@@ -122,8 +123,16 @@ async function board(){
   el.className='leaderboard';el.innerHTML=rows.map((p,n)=>'<p><b>'+(n+1)+'. '+esc(p.nickname)+'</b><strong>'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů</small></p>').join('');
  }catch(e){el.className='empty';el.textContent=friendlyError(e)}
 }
+function beginFlow(){
+ if(profile){start();return}
+ nicknameStep=true;
+ $('profile-create').classList.remove('hidden');
+ $('profile-create').scrollIntoView({behavior:'smooth',block:'center'});
+ say('Krok 1: zvol si přezdívku. Pak se rovnou spustí kvíz.');
+ setTimeout(()=>$('nickname')?.focus(),350);
+}
 function setupNavigation(){
- const nav=[...document.querySelectorAll('.nav-item')];
+ $('start-intro')?.addEventListener('click',beginFlow);\n const nav=[...document.querySelectorAll('.nav-item')];
  nav.forEach(button=>button.addEventListener('click',()=>{
   nav.forEach(x=>x.classList.toggle('active',x===button));
   const target=button.dataset.view==='hall'?'hall':button.dataset.view==='profile'?(profile?'profile-home':'profile-create'):'home';
@@ -139,12 +148,7 @@ function setupNavigation(){
   daily.setAttribute('role','button');daily.setAttribute('tabindex','0');
   daily.setAttribute('aria-label','Spustit denní kvíz');
   const launch=()=>{
-   if(profile){$('play')?.click();}
-   else{
-    $('profile-create')?.scrollIntoView({behavior:'smooth',block:'center'});
-    say('Nejdřív si vytvoř hráčský profil. Pak můžeš denní kvíz rovnou spustit.');
-    setTimeout(()=>$('nickname')?.focus(),350);
-   }
+   beginFlow();
   };
   daily.addEventListener('click',launch);
   daily.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();launch();}});
@@ -193,6 +197,8 @@ async function submitAnswer(choice){
 }
 async function showResult(){
  stopClock();$('game').innerHTML='<div class="eyebrow">KONEC KVÍZU · TOTÁLNÍ MIX</div><h2>Tvůj výsledek</h2><div class="score">'+score.toLocaleString('cs-CZ')+'</div><p class="result-copy">Správně '+correct+' z 20 otázek.</p><div id="review-loading" class="hint">Načítám podrobné vyhodnocení…</div><div id="review"></div><button type="button" class="primary" id="back">Zpět na profil</button>';
+ $('backup-now').onclick=()=>{endToHome('Výsledek je uložen. V profilu můžeš propojit e-mail a zálohovat účet.');document.querySelector('[data-view="profile"]')?.click()};
+ $('backup-later').onclick=()=>{$('game').querySelector('.backup-prompt')?.classList.add('hidden')};
  $('back').onclick=()=>{endToHome('Výsledek je uložen v tvé historii.');loadHistory();board()};board();
  try{
   const {data,error}=await db.rpc('pubkviz_review',{p_token:token});if(error)throw error;
