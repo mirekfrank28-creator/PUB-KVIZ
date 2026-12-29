@@ -11,10 +11,29 @@
 <body>
   <main class="shell">
     <header class="topbar"><div class="brand-mark">P</div><div><div class="brand">PUB KVÍZ</div><div class="tagline">Hospoda, vědomosti a 5 sekund na odpověď.</div></div><span class="live"><i></i> ONLINE</span></header>
+    <nav class="main-nav" aria-label="Hlavní menu">
+      <button class="nav-item active" data-view="quizzes"><span>🎯</span> Kvízy</button>
+      <button class="nav-item" data-view="profile"><span>👤</span> Profil</button>
+      <button class="nav-item" data-view="hall"><span>🏆</span> Síň slávy</button>
+    </nav>
     <section class="hero" id="home">
       <div class="eyebrow">TOTÁLNÍ MIX</div>
       <h1>Víš to.<br><em>Tak to dokaž.</em></h1>
       <p class="intro">20 náhodně namíchaných otázek ze všech témat. Každý hráč dostane vlastní mix. Jen 5 sekund na každou. Hraj o místo ve společném žebříčku.</p>
+      <div class="quiz-choice-grid">
+        <article class="quiz-choice daily-choice">
+          <div class="choice-top"><span class="choice-icon">🍺</span><span class="choice-tag">KAŽDÝ DEN</span></div>
+          <h2>Denní kvízy</h2>
+          <p>Dvě společné soutěžní hry denně. V 09:00 a 21:00.</p>
+          <div class="choice-meta"><span>20 otázek</span><span>5 sekund</span></div>
+        </article>
+        <article class="quiz-choice special-choice">
+          <div class="choice-top"><span class="choice-icon">🎉</span><span class="choice-tag">MIMOŘÁDNÉ AKCE</span></div>
+          <h2>Speciály</h2>
+          <p>Tematické kvízy, vlastní soutěže a samostatní vítězové.</p>
+          <div class="choice-meta"><span>Vlastní žebříček</span><span>Bonusová soutěž</span></div>
+        </article>
+      </div>
       <div id="account-status" class="hint">Připravuji hráčský účet…</div>
       <div id="profile-create" class="account-box hidden">
         <label for="nickname">Zvol si přezdívku</label>
@@ -45,10 +64,32 @@
       <button class="primary hidden" id="play">Spustit můj kvíz <span>→</span></button>
       <p class="hint" id="status">Připojení k hernímu serveru se ověřuje…</p>
     </section>
+    <section class="hall-panel panel" id="hall">
+      <div class="section-head">
+        <div><div class="eyebrow">SOUTĚŽ</div><h2>Síň slávy</h2></div>
+        <span class="muted">Nejlepší z nejlepších</span>
+      </div>
+      <div class="hall-tabs" role="tablist" aria-label="Období žebříčku">
+        <button class="hall-tab active" data-board="all">Celkem</button>
+        <button class="hall-tab" data-board="week">Tento týden</button>
+      </div>
+      <div class="podium" aria-label="Pódium nejlepších hráčů">
+        <div class="podium-place second"><div class="podium-medal">🥈</div><strong>2.</strong><span>Druhé místo</span></div>
+        <div class="podium-place first"><div class="podium-medal">👑</div><strong>1.</strong><span>První místo</span></div>
+        <div class="podium-place third"><div class="podium-medal">🥉</div><strong>3.</strong><span>Třetí místo</span></div>
+      </div>
+      <div class="hall-rule" id="weekly-rule">
+        <strong>Týdenní soutěž · kvalifikace 12/14</strong>
+        <span>Do týdenního pořadí se kvalifikuješ dokončením alespoň 12 ze 14 denních kvízů. Nový týden začíná v pondělí.</span>
+      </div>
+      <div class="section-head board-heading"><h3 id="board-title">Celkový žebříček</h3><span class="muted" id="board-subtitle">Všichni hráči</span></div>
+      <div id="leaderboard" class="empty">Načítám žebříček…</div>
+      <div class="hall-note" id="weekly-note">Týdenní tabulka se zobrazí po aktivaci týdenního bodování na serveru.</div>
+    </section>
     <section class="stats">
       <div><strong>20</strong><span>otázek</span></div><div><strong>05 s</strong><span>na odpověď</span></div><div><strong>100+50</strong><span>bodů za správnou</span></div>
     </section>
-    <section class="panel"><div class="section-head"><div><div class="eyebrow">SOUTĚŽ</div><h2>Žebříček hráčů</h2></div><span class="muted">Celkově</span></div><div id="leaderboard" class="empty">Načítám žebříček…</div></section>
+
     <footer>Žádná instalace. Žádné googlení. Jen tvoje hlava. <span>© PUB KVÍZ</span></footer>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
