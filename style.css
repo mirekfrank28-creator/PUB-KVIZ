@@ -365,3 +365,6 @@ body.quiz-active #game{display:flex!important;position:relative;z-index:9999;min
 .mode-arrow{margin-left:auto;font-size:23px;color:var(--lime)}
 .mode-footnote{margin:15px 2px 0;color:#8998ad;font-size:11px;text-align:center}
 @media(max-width:600px){.mode-card{padding:24px 16px 16px}.mode-option{padding:13px 11px}}
+
+.register-prompt{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:18px 0 4px;color:#aab8ca;font-size:14px;text-align:center}
+.register-prompt .text-button{display:inline;padding:4px 2px;color:var(--lime);font-weight:800;text-decoration:underline}
