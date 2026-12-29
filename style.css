@@ -58,3 +58,19 @@ input{font-size:16px;appearance:none;-webkit-appearance:none}
 .review-points{font-size:11px;color:var(--lime);font-weight:800;margin:10px 0 0}
 .explanation{font-size:11px;line-height:1.5;color:var(--muted);border-top:1px solid #ffffff15;padding-top:9px;margin:9px 0 0}
 @media(max-width:600px){.review-item{padding:13px}.review-item-head{font-size:8px}.review-summary strong{font-size:25px}}
+
+/* Player profile */
+.account-box,.profile-box{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px;margin-top:16px;text-align:left}
+.account-box h3,.profile-box h3{margin:0 0 8px;font-size:1rem}
+.account-box input{width:100%;margin:8px 0;padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#101827;color:inherit;font-size:16px}
+.account-box .secondary{width:100%}
+.profile-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.profile-head strong{display:block;font-size:1.15rem}.profile-head small,.history-row small{display:block;opacity:.7;margin-top:4px}
+.avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:27px}
+.profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 20px}
+.profile-stats div{padding:12px 6px;border-radius:12px;background:rgba(255,255,255,.06);text-align:center;min-width:0}
+.profile-stats b{display:block;font-size:1.05rem;overflow-wrap:anywhere}.profile-stats small{display:block;font-size:.68rem;opacity:.7;margin-top:4px}
+.history-list{display:grid;gap:7px;margin:10px 0 16px}
+.history-row{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.035);color:inherit;cursor:pointer}
+.history-row strong{white-space:nowrap}.past-detail{margin:12px 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
+.hidden{display:none!important}
