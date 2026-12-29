@@ -89,12 +89,53 @@ async function showPastResult(id){
  }catch(e){$('past-loading')?.remove();say(friendlyError(e))}
 }
 async function linkRecoveryEmail(){
- const email=$('recovery-email').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('recovery-status').textContent='Zadej platnou e-mailovou adresu.';return}
+ const email=$('recovery-email').value.trim().toLowerCase();
+ const password=$('account-password').value;
+ const confirm=$('account-password-confirm').value;
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){$('recovery-status').textContent='Zadej platný e-mail.';return}
+ if(password.length<8){$('recovery-status').textContent='Heslo musí mít alespoň 8 znaků.';return}
+ if(password!==confirm){$('recovery-status').textContent='Hesla se neshodují.';return}
  $('link-email').disabled=true;
  try{
-  const {error}=await db.auth.updateUser({email},{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});if(error)throw error;
-  $('recovery-status').textContent='Odeslali jsme potvrzovací e-mail. Klikni na odkaz v e-mailu. Do potvrzení zůstává účet na tomto zařízení zachovaný.';
- }catch(e){$('recovery-status').textContent=friendlyError(e)}finally{$('link-email').disabled=false}
+  const {error}=await db.auth.updateUser({email,password},{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});
+  if(error)throw error;
+  $('recovery-status').textContent='Účet a heslo jsou nastavené. Potvrď e-mail z doručené pošty. Tvůj současný profil zůstává zachovaný.';
+ }catch(e){$('recovery-status').textContent=friendlyError(e)}
+ finally{$('link-email').disabled=false}
+}
+async function restoreAccount(){
+ const email=$('restore-email').value.trim().toLowerCase(),password=$('restore-password').value;
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!password){$('restore-status').textContent='Zadej e-mail a heslo.';return}
+ if(profile&&user?.is_anonymous&&!window.confirm('Na tomto zařízení máš nepropojený profil. Přihlášením k jinému účtu se tento profil nepřenese a zůstane oddělený. Chceš pokračovat?'))return;
+ $('restore-account').disabled=true;
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+  user=data.user;await loadProfile();
+  $('restore-box')?.classList.add('hidden');
+  $('restore-status').textContent='';
+  say('Přihlášení proběhlo úspěšně. Vítej zpět!');
+ }catch(e){$('restore-status').textContent=friendlyError(e)}
+ finally{$('restore-account').disabled=false}
+}
+async function requestPasswordReset(){
+ const email=$('restore-email').value.trim().toLowerCase();
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){$('restore-status').textContent='Nejdřív zadej e-mail.';return}
+ $('forgot-password').disabled=true;
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});if(error)throw error;
+  $('restore-status').textContent='Pokud je e-mail registrovaný, poslali jsme odkaz pro obnovu hesla.';
+ }catch(e){$('restore-status').textContent=friendlyError(e)}
+ finally{$('forgot-password').disabled=false}
+}
+async function saveNewPassword(){
+ const password=$('new-password').value;
+ if(password.length<8){$('restore-status').textContent='Heslo musí mít alespoň 8 znaků.';return}
+ $('save-new-password').disabled=true;
+ try{
+  const {error}=await db.auth.updateUser({password});if(error)throw error;
+  $('password-recovery').classList.add('hidden');$('restore-status').textContent='Heslo bylo změněno. Nyní se můžeš přihlásit novým heslem.';
+ }catch(e){$('restore-status').textContent=friendlyError(e)}
+ finally{$('save-new-password').disabled=false}
 }
 async function signOutAccount(){
  if(!window.confirm('Opravdu se chceš odhlásit? Tvůj profil a výsledky zůstanou uložené a můžeš se kdykoliv vrátit e-mailem.'))return;
@@ -277,12 +318,15 @@ async function init(){
  $('play')?.addEventListener('click',start);
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
  $('restore-account')?.addEventListener('click',restoreAccount);
+ $('forgot-password')?.addEventListener('click',requestPasswordReset);
+ $('save-new-password')?.addEventListener('click',saveNewPassword);
  $('sign-out')?.addEventListener('click',signOutAccount);
  $('switch-account')?.addEventListener('click',showAccountSwitch);
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
  db.auth.onAuthStateChange((event,session)=>{
   if(session?.user){
    user=session.user;
+   if(event==='PASSWORD_RECOVERY'){$('restore-box')?.classList.remove('hidden');$('password-recovery')?.classList.remove('hidden');$('restore-status').textContent='Zadej nové heslo.';}
    setTimeout(async()=>{
     try{
      if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
