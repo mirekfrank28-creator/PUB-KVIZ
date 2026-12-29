@@ -34,11 +34,15 @@
           <div class="choice-meta"><span>Vlastní žebříček</span><span>Bonusová soutěž</span></div>
         </article>
       </div>
-      <div id="account-status" class="hint">Připravuji hráčský účet…</div>
+      <button class="primary start-cta" id="start-intro">HRÁT KVÍZ <span>→</span></button>
+      <p class="hint start-note">Bez registrace a bez e-mailu. Přezdívku zadáš až při prvním hraní.</p>
+      <div id="account-status" class="hint"></div>
       <div id="profile-create" class="account-box hidden">
-        <label for="nickname">Zvol si přezdívku</label>
-        <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Např. Hospodař">
-        <button class="primary" id="create-profile">Vytvořit můj profil <span>→</span></button>
+        <div class="eyebrow">KROK 1</div>
+        <h3>Jak ti máme říkat?</h3>
+        <p class="hint">Vyber si přezdívku, pod kterou tě ostatní uvidí v žebříčku.</p>
+        <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Tvoje přezdívka">
+        <button class="primary" id="create-profile">Pokračovat ke kvízu <span>→</span></button>
       </div>
       <div id="profile-home" class="profile-box hidden">
         <div class="profile-head"><div class="avatar" id="profile-avatar">🍺</div><div><strong id="profile-name"></strong><small>Tvůj hráčský profil</small></div></div>
@@ -54,7 +58,7 @@
           <p class="hint" id="recovery-status"></p>
         </div>
       </div>
-      <div id="restore-box" class="account-box">
+      <div id="restore-box" class="account-box hidden">
         <h3>Máš už svůj profil?</h3>
         <p class="hint">Zadej e-mail, který už máš propojený s PUB KVÍZEM. Po ověření se načte tvůj původní profil a historie.</p>
         <input id="restore-email" type="email" autocomplete="email" placeholder="E-mail účtu">
