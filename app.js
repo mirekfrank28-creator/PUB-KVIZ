@@ -328,8 +328,8 @@ function nextDailySlots(now){
  const tomorrow=new Date(Date.UTC(p.year,p.month-1,p.day+1));
  const tomorrowMid=pragueLocalToUtc(tomorrow.getUTCFullYear(),tomorrow.getUTCMonth()+1,tomorrow.getUTCDate(),0);
  const tomorrowNoon=pragueLocalToUtc(tomorrow.getUTCFullYear(),tomorrow.getUTCMonth()+1,tomorrow.getUTCDate(),12);
- if(now>=todayNoon)return {currentStart:todayNoon,currentEnd:tomorrowMid,nextStart:tomorrowMid,nextEnd:tomorrowNoon,currentName:'Denní kvíz',nextName:'Noční kvíz'};
- return {currentStart:todayMid,currentEnd:todayNoon,nextStart:todayNoon,nextEnd:tomorrowMid,currentName:'Noční kvíz',nextName:'Denní kvíz'};
+ if(now>=todayNoon)return {currentStart:todayNoon,currentEnd:tomorrowMid,nextStart:tomorrowMid,nextEnd:tomorrowNoon,currentName:'Odpolední kvíz',nextName:'Dopolední kvíz'};
+ return {currentStart:todayMid,currentEnd:todayNoon,nextStart:todayNoon,nextEnd:tomorrowMid,currentName:'Dopolední kvíz',nextName:'Odpolední kvíz'};
 }
 function nextBoardReset(period,now){
  const p=pragueParts(now);
@@ -363,8 +363,8 @@ function updateQuizCountdowns(){
  const now=new Date(),slots=nextDailySlots(now);
  $('current-title').textContent=slots.currentName;
  $('next-title').textContent=slots.nextName;
- $('current-description').textContent='Tvůj vlastní náhodný mix 20 otázek.';
- $('next-description').textContent='Otevře se pro všechny hráče v českém čase.';
+ $('current-description').textContent='Všeobecný mix. 20 otázek, 5 sekund na odpověď.';
+ $('next-description').textContent='Všeobecný mix. 20 otázek, 5 sekund na odpověď.';
  $('current-countdown').textContent=formatCountdown(slots.currentEnd-now);
  $('next-countdown').textContent=formatCountdown(slots.nextStart-now);
  $('next-lock')?.classList.remove('hidden');
