@@ -5,7 +5,7 @@ const cfg=window.PUBKVIZ_CONFIG||{};
 const db=window.supabase?.createClient&&cfg.supabaseUrl&&cfg.supabasePublishableKey
  ?window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
  :null;
-let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false,playMode='fun';
+let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false,playMode='fun',registrationOpen=false;
 const TOKEN_KEY='pubkviz_active_token_v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(s){const el=$('status');if(el)el.textContent=s}
@@ -28,9 +28,9 @@ function renderAuthStatus(){
  const el=$('auth-status');if(!el||!user)return;
  const hasEmail=!!user.email,linked=hasEmail&&!user.is_anonymous;
  $('email-link-controls')?.classList.toggle('hidden',hasEmail);
- $('registration-box')?.classList.toggle('hidden',hasEmail);
+ $('registration-box')?.classList.toggle('hidden',!hasEmail&&!registrationOpen);
  $('signed-in-controls')?.classList.toggle('hidden',!hasEmail);
- $('restore-box')?.classList.toggle('hidden',hasEmail);
+ $('restore-box')?.classList.toggle('hidden',hasEmail||registrationOpen);
  if(linked){el.textContent='Přihlášený účet: '+user.email+' · tvůj postup je propojený s e-mailem.';}
  else if(hasEmail){el.textContent='Registrace proběhla. Pokud máš zapnuté potvrzení e-mailu, zkontroluj doručenou poštu i spam.';}
  else{el.textContent='Hraješ jako host. Registrací zabezpečíš přezdívku i historii.';}
@@ -171,6 +171,8 @@ async function signOutAccount(){
  finally{if(button)button.disabled=false}
 }
 function showAccountSwitch(){
+ registrationOpen=false;
+ $('registration-box')?.classList.add('hidden');
  $('restore-box')?.classList.remove('hidden');
  $('restore-box')?.scrollIntoView({behavior:'smooth',block:'center'});
  $('restore-email')?.focus({preventScroll:true});
@@ -401,7 +403,13 @@ async function init(){
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
  $('restore-account')?.addEventListener('click',restoreAccount);
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
- $('show-registration')?.addEventListener('click',()=>{playMode='competition';beginCompetition()});
+ $('show-registration')?.addEventListener('click',()=>{
+  registrationOpen=true;
+  $('restore-box')?.classList.add('hidden');
+  $('registration-box')?.classList.remove('hidden');
+  $('registration-box')?.scrollIntoView({behavior:'smooth',block:'center'});
+  $('recovery-email')?.focus({preventScroll:true});
+ });
  $('save-new-password')?.addEventListener('click',saveNewPassword);
  $('sign-out')?.addEventListener('click',signOutAccount);
  $('switch-account')?.addEventListener('click',showAccountSwitch);
