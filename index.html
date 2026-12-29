@@ -21,17 +21,31 @@
       <h1>Víš to.<br><em>Tak to dokaž.</em></h1>
       <p class="intro">20 náhodně namíchaných otázek ze všech témat. Každý hráč dostane vlastní mix. Jen 5 sekund na každou. Hraj o místo ve společném žebříčku.</p>
       <div class="quiz-choice-grid">
-        <article class="quiz-choice daily-choice">
-          <div class="choice-top"><span class="choice-icon">🍺</span><span class="choice-tag">KAŽDÝ DEN</span></div>
-          <h2>Denní kvízy</h2>
-          <p>Dvě společné soutěžní hry denně. V 09:00 a 21:00.</p>
+        <article class="quiz-choice daily-choice" id="current-quiz">
+          <div class="choice-top"><span class="choice-icon">🍺</span><span class="choice-tag" id="current-tag">AKTIVNÍ KVÍZ</span></div>
+          <h2 id="current-title">Denní kvíz</h2>
+          <p id="current-description">Tvůj náhodný mix 20 otázek.</p>
+          <div class="countdown-label" id="current-count-label">Končí za</div>
+          <div class="quiz-countdown" id="current-countdown">--:--:--</div>
           <div class="choice-meta"><span>20 otázek</span><span>5 sekund</span></div>
+          <button type="button" class="choice-action" id="current-play">HRÁT AKTUÁLNÍ KVÍZ →</button>
         </article>
-        <article class="quiz-choice special-choice">
-          <div class="choice-top"><span class="choice-icon">🎉</span><span class="choice-tag">MIMOŘÁDNÉ AKCE</span></div>
-          <h2>Speciály</h2>
-          <p>Tematické kvízy, vlastní soutěže a samostatní vítězové.</p>
-          <div class="choice-meta"><span>Vlastní žebříček</span><span>Bonusová soutěž</span></div>
+        <article class="quiz-choice next-choice" id="next-quiz">
+          <div class="choice-top"><span class="choice-icon">⏳</span><span class="choice-tag">DALŠÍ KVÍZ</span></div>
+          <h2 id="next-title">Následující kvíz</h2>
+          <p id="next-description">Nová soutěžní hra se brzy otevře.</p>
+          <div class="countdown-label">Začne za</div>
+          <div class="quiz-countdown" id="next-countdown">--:--:--</div>
+          <div class="choice-meta"><span>Nový náhodný mix</span><span>20 otázek</span></div>
+        </article>
+        <article class="quiz-choice special-choice" id="special-quiz">
+          <div class="choice-top"><span class="choice-icon">⚡</span><span class="choice-tag">SPECIÁL</span></div>
+          <h2>Harry Potter</h2>
+          <p>Tematický kvíz pro všechny fanoušky kouzelnického světa.</p>
+          <div class="countdown-label" id="special-count-label">Začne za</div>
+          <div class="quiz-countdown" id="special-countdown">--:--:--</div>
+          <div class="choice-meta"><span>17. 1. 2027</span><span>12:00–24:00</span></div>
+          <span class="special-state" id="special-state">Připravujeme</span>
         </article>
       </div>
       <button class="primary start-cta" id="start-intro">HRÁT KVÍZ <span>→</span></button>
