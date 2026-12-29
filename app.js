@@ -14,6 +14,7 @@ function friendlyError(error){
  const m=String(error?.message||error||'Neznámá chyba');
  if(/anonymous.*disabled|anonymous sign-ins are disabled/i.test(m))return 'Anonymní přihlášení zatím není v Supabase povolené. Je potřeba ho zapnout v nastavení Authentication.';
  if(/fetch|network|load failed|failed to fetch/i.test(m))return 'Nepodařilo se spojit se serverem. Zkontroluj internet a zkus to znovu.';
+ if(/email_exists|already registered|already been registered/i.test(m))return 'Tento e-mail už je propojený s jiným účtem. Použij obnovu účtu; původní profil nepřepisujeme.';
  if(/duplicate key|player_profiles_nickname_lower_uidx/i.test(m))return 'Tahle přezdívka už je obsazená. Vyber jinou.';
  return m;
 }
@@ -23,12 +24,18 @@ async function ensureAuth(){
  if(!session){const {data,error}=await db.auth.signInAnonymously();if(error)throw error;session=data.session}
  user=session.user;
 }
+function renderAuthStatus(){
+ const el=$('auth-status');if(!el||!user)return;
+ if(user.email&&!user.is_anonymous){el.textContent='Účet je zabezpečený e-mailem: '+user.email;}
+ else if(user.email){el.textContent='E-mail čeká na potvrzení. Potvrď odkaz v doručené poště.';}
+ else{el.textContent='Účet zatím není propojený s e-mailem. Přidej e-mail, ať nepřijdeš o postup.';}
+}
 async function loadProfile(){
  if(!user)return;
  const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,created_at').eq('user_id',user.id).maybeSingle();
  if(error)throw error;
  profile=data||null;
- renderAccount();
+ renderAuthStatus();renderAccount();
 }
 function renderAccount(){
  $('profile-create').classList.toggle('hidden',!!profile);
@@ -73,34 +80,20 @@ async function showPastResult(id){
  }catch(e){$('past-loading')?.remove();say(friendlyError(e))}
 }
 async function linkRecoveryEmail(){
- const email=$('recovery-email').value.trim();if(!email){$('recovery-status').textContent='Zadej e-mail pro zálohu účtu.';return}
+ const email=$('recovery-email').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('recovery-status').textContent='Zadej platnou e-mailovou adresu.';return}
  $('link-email').disabled=true;
  try{
   const {error}=await db.auth.updateUser({email});if(error)throw error;
-  $('recovery-status').textContent='Odeslali jsme potvrzovací e-mail. Potvrď adresu, aby šel účet obnovit na jiném zařízení.';
+  $('recovery-status').textContent='Odeslali jsme potvrzovací e-mail. Klikni na odkaz v e-mailu. Do potvrzení zůstává účet na tomto zařízení zachovaný.';
  }catch(e){$('recovery-status').textContent=friendlyError(e)}finally{$('link-email').disabled=false}
 }
-async function linkGoogle(){
- $('link-google').disabled=true;
- try{
-  const {error}=await db.auth.linkIdentity({provider:'google',options:{redirectTo:location.href,queryParams:{prompt:'select_account'}}});
-  if(error)throw error;
- }catch(e){$('google-link-status').textContent=friendlyError(e);$('link-google').disabled=false}
-}
-async function restoreGoogle(){
- $('restore-google').disabled=true;
- try{
-  const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href,queryParams:{prompt:'select_account'}}});
-  if(error)throw error;
- }catch(e){$('restore-google-status').textContent=friendlyError(e);$('restore-google').disabled=false}
-}
 async function restoreAccount(){
- const email=$('restore-email').value.trim();if(!email){$('restore-status').textContent='Zadej e-mail svého profilu.';return}
+ const email=$('restore-email').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('restore-status').textContent='Zadej platnou e-mailovou adresu.';return}
  $('restore-account').disabled=true;
  try{
   const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.href,shouldCreateUser:false}});
   if(error)throw error;
-  $('restore-status').textContent='Přihlašovací odkaz je na cestě. Otevři ho na tomto zařízení. Původní anonymní profil se tímto zařízením nepřepíše.';
+  $('restore-status').textContent='Pokud je tento e-mail propojený s účtem, poslali jsme přihlašovací odkaz. Otevři ho na tomto zařízení. Nepotvrzený anonymní profil zůstane oddělený.';
  }catch(e){$('restore-status').textContent=friendlyError(e)}finally{$('restore-account').disabled=false}
 }
 async function board(){
@@ -167,17 +160,17 @@ async function init(){
  ensureGame();
  if(!db){say('Nepodařilo se načíst herní databázi.');return}
  try{
-  await ensureAuth();await loadProfile();await board();
+  await ensureAuth();
+  if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error){user=refreshed.data.session.user}}
+  await loadProfile();await board();
  }catch(e){$('account-status').textContent=friendlyError(e);say(friendlyError(e))}
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',start);
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
- $('link-google')?.addEventListener('click',linkGoogle);
  $('restore-account')?.addEventListener('click',restoreAccount);
- $('restore-google')?.addEventListener('click',restoreGoogle);
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
  db.auth.onAuthStateChange(async(event,session)=>{
-  if(session?.user && (!user||session.user.id!==user.id)){user=session.user;try{await loadProfile();await board()}catch(e){say(friendlyError(e))}}
+  if(session?.user){user=session.user;try{await loadProfile();await board()}catch(e){say(friendlyError(e))}}
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
