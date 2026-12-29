@@ -218,8 +218,10 @@ function updateQuizCountdowns(){
  $('next-description').textContent='Otevře se pro všechny hráče v českém čase.';
  $('current-countdown').textContent=formatCountdown(slots.currentEnd-now);
  $('next-countdown').textContent=formatCountdown(slots.nextStart-now);
+ $('next-lock')?.classList.remove('hidden');
  const specialStart=pragueLocalToUtc(2027,1,17,12),specialEnd=pragueLocalToUtc(2027,1,18,0);
  const specialLive=now>=specialStart&&now<specialEnd;
+ $('special-lock')?.classList.toggle('hidden',specialLive);
  if(now<specialStart){
   $('special-count-label').textContent='Začne za';
   $('special-countdown').textContent=formatCountdown(specialStart-now);
