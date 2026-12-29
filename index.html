@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827">
   <meta name="description" content="PUB KVÍZ – rychlý veřejný hospodský kvíz.">
   <title>PUB KVÍZ</title>
-  <link rel="stylesheet" href="style.css?v=66">
+  <link rel="stylesheet" href="style.css?v=67">
 </head>
 <body>
   <main class="shell">
@@ -67,6 +67,13 @@
         <h3>Jak ti máme říkat?</h3>
         <p class="hint">Vyber si přezdívku, pod kterou tě ostatní uvidí v žebříčku.</p>
         <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Tvoje přezdívka">
+        <div id="competition-register-fields" class="hidden">
+          <p class="hint">Pro soutěžní účet doplň ještě e-mail a heslo.</p>
+          <input id="competition-email" type="email" autocomplete="email" placeholder="E-mail">
+          <input id="competition-password" type="password" autocomplete="new-password" placeholder="Heslo (min. 8 znaků)">
+          <input id="competition-password-confirm" type="password" autocomplete="new-password" placeholder="Potvrď heslo">
+          <p class="hint" id="competition-register-status"></p>
+        </div>
         <button class="primary" id="create-profile">Pokračovat ke kvízu <span>→</span></button>
       </div>
       <div id="profile-home" class="profile-box hidden">
@@ -137,6 +144,6 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=66"></script>
+  <script src="app.js?v=67"></script>
 </body>
 </html>
