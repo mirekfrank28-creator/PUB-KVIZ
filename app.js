@@ -435,14 +435,14 @@ function setupNavigation(){
  const nav=[...document.querySelectorAll('.nav-item')];
  nav.forEach(button=>button.addEventListener('click',()=>{
   nav.forEach(x=>x.classList.toggle('active',x===button));
-  if(button.dataset.view==='hall'){
-   $('hall')?.scrollIntoView({behavior:'smooth',block:'start'});
-  }else if(button.dataset.view==='profile'){
+  if(button.dataset.view==='profile'){
    nicknameStep=false;renderAccount();
-   if(profile){$('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});}
+   if(profile){$('home')?.classList.add('hidden');$('hall')?.classList.add('hidden');document.querySelector('.stats')?.classList.add('hidden');$('profile-page')?.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
    else{openAuthModal('login');}
+  }else if(button.dataset.view==='hall'){
+   $('profile-page')?.classList.add('hidden');$('home')?.classList.remove('hidden');document.querySelector('.stats')?.classList.remove('hidden');$('hall')?.classList.remove('hidden');$('hall')?.scrollIntoView({behavior:'smooth',block:'start'});
   }else{
-   $('home')?.scrollIntoView({behavior:'smooth',block:'start'});
+   $('profile-page')?.classList.add('hidden');$('home')?.classList.remove('hidden');$('hall')?.classList.remove('hidden');document.querySelector('.stats')?.classList.remove('hidden');$('home')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
  }));
  $('current-play')?.addEventListener('click',e=>{e.stopPropagation();openPlayMode()});
@@ -493,19 +493,25 @@ async function submitAnswer(choice){
  }catch(e){locked=false;$('game').innerHTML='<h2>Odpověď se nepodařilo uložit</h2><p class="hint">'+esc(friendlyError(e))+'</p><button type="button" class="primary" id="retry">Zkusit znovu</button><button type="button" class="secondary" id="quit">Zpět na úvod</button>';$('retry').onclick=loadQuestion;$('quit').onclick=()=>endToHome('Relace byla opuštěna.')}
 }
 async function showResult(){
- stopClock();document.body.classList.remove('quiz-active');document.body.classList.add('quiz-result-active');$('home')?.classList.add('hidden');$('game')?.classList.add('result-screen');$('game').innerHTML='<div class="eyebrow">KONEC KVÍZU · TOTÁLNÍ MIX</div><h2>Tvůj výsledek</h2><div class="score">'+score.toLocaleString('cs-CZ')+'</div><p class="result-copy">Správně '+correct+' z 20 otázek.</p><div id="review-loading" class="hint">Načítám podrobné vyhodnocení…</div><div id="review"></div><button type="button" class="primary" id="back">Zavřít</button>';
+ stopClock();document.body.classList.remove('quiz-active');document.body.classList.add('quiz-result-active');$('home')?.classList.add('hidden');$('profile-page')?.classList.add('hidden');$('game')?.classList.add('result-screen');$('game').innerHTML='<div class="eyebrow">KONEC KVÍZU · TOTÁLNÍ MIX</div><h2>Tvůj výsledek</h2><div class="score">'+score.toLocaleString('cs-CZ')+'</div><p class="result-copy">Správně '+correct+' z 20 otázek.</p><div id="review-loading" class="hint">Načítám podrobné vyhodnocení…</div><div id="review"></div><button type="button" class="primary" id="back">Zavřít</button>';
  const backupNow=$('backup-now'),backupLater=$('backup-later');
  if(backupNow)backupNow.onclick=()=>{endToHome('Výsledek je uložen. V profilu můžeš propojit e-mail a zálohovat účet.');document.querySelector('[data-view="profile"]')?.click()};
  if(backupLater)backupLater.onclick=()=>{$('game').querySelector('.backup-prompt')?.classList.add('hidden')};
- $('back').onclick=()=>{endToHome('');$('profile-home')?.classList.remove('hidden');$('hall')?.classList.remove('hidden');if(profile){loadHistory().catch(()=>{});}board().catch(()=>{});$('home')?.scrollIntoView({behavior:'smooth',block:'start'})};
+ $('back').onclick=()=>{endToHome('');$('profile-page')?.classList.add('hidden');$('home')?.classList.remove('hidden');$('hall')?.classList.remove('hidden');document.querySelector('.stats')?.classList.remove('hidden');document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view==='quizzes'));if(profile){loadHistory().catch(()=>{});}board().catch(()=>{});$('home')?.scrollIntoView({behavior:'smooth',block:'start'})};
  board().catch(()=>{});
  try{
   const {data,error}=await db.rpc('pubkviz_review',{p_token:token});if(error)throw error;
   const rows=Array.isArray(data.questions)?data.questions:[];
+  $('difficulty-feedback')?.querySelectorAll('button[data-difficulty]').forEach(button=>button.addEventListener('click',async()=>{
+   const wrap=$('difficulty-feedback');if(button.disabled)return;
+   wrap.querySelectorAll('button').forEach(x=>x.disabled=true);$('difficulty-status').textContent='Ukládám hodnocení…';
+   try{const {error}=await db.rpc('pubkviz_rate_difficulty',{p_token:token,p_difficulty:button.dataset.difficulty});if(error)throw error;$('difficulty-status').textContent='Děkujeme! Hodnocení bylo uloženo.';wrap.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===button));}
+   catch(e){$('difficulty-status').textContent='Hodnocení se nepodařilo uložit: '+friendlyError(e);wrap.querySelectorAll('button').forEach(x=>x.disabled=false);}
+  }));
   let base=0,bonus=0,wrong=0,missed=0;
   rows.forEach(r=>{base+=Number(r.base_points||0);bonus+=Number(r.speed_bonus||0);if(r.chosen_index===null)missed++;else if(!r.correct)wrong++});
   $('review-loading').remove();
-  $('review').innerHTML='<div class="review-summary"><div><strong>'+rows.filter(r=>r.correct).length+'</strong><span>správně</span></div><div><strong>'+wrong+'</strong><span>špatně</span></div><div><strong>'+missed+'</strong><span>bez odpovědi</span></div></div><div class="points-breakdown"><p><span>Základní body</span><b>'+base+' b.</b></p><p><span>Časové bonusy</span><b>+'+bonus+' b.</b></p><p class="total"><span>Celkem</span><b>'+(base+bonus)+' b.</b></p></div><h3 class="review-title">Vyhodnocení všech otázek</h3>'+rows.map(r=>{const chosen=r.chosen_index===null||r.chosen_index===undefined?'<em>Bez odpovědi</em>':esc(r.options[Number(r.chosen_index)]);const right=esc(r.options[Number(r.correct_index)]);return '<article class="review-item '+(r.correct?'good':'bad')+'"><div class="review-item-head"><span>OTÁZKA '+r.position+' · '+esc(r.category||'MIX')+'</span><b>'+(r.correct?'✓ SPRÁVNĚ':'✕ ŠPATNĚ')+'</b></div><h4>'+esc(r.question)+'</h4><p class="review-line"><small>Tvoje odpověď:</small> '+chosen+'</p>'+(r.correct?'':'<p class="review-line correct-line"><small>Správná odpověď:</small> <strong>'+right+'</strong></p>')+'<p class="review-points">'+Number(r.points||0)+' b. · základ '+Number(r.base_points||0)+' + bonus '+Number(r.speed_bonus||0)+'</p>'+(r.explanation?'<p class="explanation">'+esc(r.explanation)+'</p>':'')+'</article>'}).join('');
+  $('review').innerHTML='<div class="review-summary"><div><strong>'+rows.filter(r=>r.correct).length+'</strong><span>správně</span></div><div><strong>'+wrong+'</strong><span>špatně</span></div><div><strong>'+missed+'</strong><span>bez odpovědi</span></div></div><div class="points-breakdown"><p><span>Základní body</span><b>'+base+' b.</b></p><p><span>Časové bonusy</span><b>+'+bonus+' b.</b></p><p class="total"><span>Celkem</span><b>'+(base+bonus)+' b.</b></p></div><div class="difficulty-feedback" id="difficulty-feedback"><h3>Jak obtížný pro tebe byl tento kvíz?</h3><p>Tvůj názor nám pomůže lépe vyvážit další kvízy.</p><div class="difficulty-options"><button type="button" data-difficulty="easy">😊 Lehký</button><button type="button" data-difficulty="just_right">😐 Tak akorát</button><button type="button" data-difficulty="hard">🥵 Těžký</button></div><small id="difficulty-status" aria-live="polite"></small></div><section class="scoring-legend"><h3>Jak se počítají body?</h3><ul><li><b>100 bodů</b> za správnou odpověď</li><li><b>0–50 bodů</b> časový bonus podle rychlosti (10 bodů za každou zbývající sekundu)</li><li><b>0 bodů</b> za špatnou odpověď nebo neodpovězení</li></ul><p>Maximum je <b>150 bodů za otázku</b>, tedy <b>3 000 bodů za celý kvíz</b>.</p></section><h3 class="review-title">Vyhodnocení všech otázek</h3>'+rows.map(r=>{const chosen=r.chosen_index===null||r.chosen_index===undefined?'<em>Bez odpovědi</em>':esc(r.options[Number(r.chosen_index)]);const right=esc(r.options[Number(r.correct_index)]);return '<article class="review-item '+(r.correct?'good':'bad')+'"><div class="review-item-head"><span>OTÁZKA '+r.position+' · '+esc(r.category||'MIX')+'</span><b>'+(r.correct?'✓ SPRÁVNĚ':'✕ ŠPATNĚ')+'</b></div><h4>'+esc(r.question)+'</h4><p class="review-line"><small>Tvoje odpověď:</small> '+chosen+'</p>'+(r.correct?'':'<p class="review-line correct-line"><small>Správná odpověď:</small> <strong>'+right+'</strong></p>')+'<p class="review-points">'+Number(r.points||0)+' b. · základ '+Number(r.base_points||0)+' + bonus '+Number(r.speed_bonus||0)+'</p>'+(r.explanation?'<p class="explanation">'+esc(r.explanation)+'</p>':'')+'</article>'}).join('');
  }catch(e){$('review-loading').textContent='Podrobné vyhodnocení se nepodařilo načíst: '+friendlyError(e)}
 }
 async function showPreGameCountdown(){
