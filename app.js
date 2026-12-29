@@ -132,7 +132,8 @@ function beginFlow(){
  setTimeout(()=>$('nickname')?.focus(),350);
 }
 function setupNavigation(){
- $('start-intro')?.addEventListener('click',beginFlow);\n const nav=[...document.querySelectorAll('.nav-item')];
+ $('start-intro')?.addEventListener('click',beginFlow);
+ const nav=[...document.querySelectorAll('.nav-item')];
  nav.forEach(button=>button.addEventListener('click',()=>{
   nav.forEach(x=>x.classList.toggle('active',x===button));
   const target=button.dataset.view==='hall'?'hall':button.dataset.view==='profile'?(profile?'profile-home':'profile-create'):'home';
