@@ -398,6 +398,7 @@ async function init(){
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
  $('restore-account')?.addEventListener('click',restoreAccount);
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
+ $('show-registration')?.addEventListener('click',()=>{playMode='competition';beginCompetition()});
  $('save-new-password')?.addEventListener('click',saveNewPassword);
  $('sign-out')?.addEventListener('click',signOutAccount);
  $('switch-account')?.addEventListener('click',showAccountSwitch);
