@@ -88,6 +88,7 @@ async function linkRecoveryEmail(){
  }catch(e){$('recovery-status').textContent=friendlyError(e)}finally{$('link-email').disabled=false}
 }
 async function restoreAccount(){
+ if(profile&&user?.is_anonymous&&!window.confirm('Na tomto zařízení máš nepropojený profil. Přihlášením k jinému účtu se tento profil nepřenese a zůstane oddělený na původním zařízení. Chceš pokračovat?'))return;
  const email=$('restore-email').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('restore-status').textContent='Zadej platnou e-mailovou adresu.';return}
  $('restore-account').disabled=true;
  try{
