@@ -49,6 +49,10 @@ function renderAccount(){
  }
 }
 async function createProfile(){
+ if(!db||!user){
+  say('Účet zatím nejde vytvořit. V Supabase je potřeba zapnout Anonymous Sign-Ins; nejde o Google ani registraci e-mailem.');
+  return;
+ }
  const name=$('nickname').value.trim().replace(/\s+/g,' ');
  if(name.length<2||name.length>18){say('Přezdívka musí mít 2 až 18 znaků.');return}
  $('create-profile').disabled=true;
@@ -217,7 +221,13 @@ async function init(){
   await ensureAuth();
   if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error){user=refreshed.data.session.user}}
   await loadProfile();await board();
- }catch(e){$('account-status').textContent=friendlyError(e);say(friendlyError(e))}
+ }catch(e){
+  const message=friendlyError(e);
+  $('account-status').textContent=message;
+  $('profile-create')?.classList.remove('hidden');
+  $('create-profile')?.setAttribute('aria-describedby','account-status');
+  say(message);
+ }
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',start);
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
