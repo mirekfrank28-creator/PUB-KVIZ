@@ -422,3 +422,35 @@ body.quiz-active .auth-modal{display:none!important}
 .quiz-choice h2,.quiz-choice p{padding-right:48px}
 .special-choice .choice-art{width:78px;height:68px;right:9px;top:47px;opacity:.95}
 @media(max-width:480px){.quiz-choice .choice-art{width:54px;height:54px;right:9px;top:42px}.special-choice .choice-art{width:64px;height:58px}.quiz-choice h2,.quiz-choice p{padding-right:36px}}
+
+
+/* Public player profiles */
+.profile-editor{margin:18px 0;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.025)}
+.profile-editor>.hint{font-size:11px;line-height:1.55;margin:6px 0 12px}
+.avatar-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:12px 0}
+.avatar-picker button{min-width:0;aspect-ratio:1;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:#ffffff0b;font-size:25px}
+.avatar-picker button.selected{border:2px solid var(--lime);background:#d8ff5520;box-shadow:0 0 0 2px #d8ff5520}
+.profile-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.profile-fields label{display:grid;gap:5px;text-align:left;font-size:11px;color:#c0cada}
+.profile-fields input{width:100%;min-width:0;padding:11px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:#101827;color:inherit;font-size:14px}
+.profile-editor #save-public-profile{width:100%}
+.profile-save-status{display:block;min-height:18px;margin-top:8px;font-size:11px;color:var(--lime)}
+.player-link{padding:0;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:#d8ff5577;text-underline-offset:3px;cursor:pointer}
+.public-player-modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:#050914d9;backdrop-filter:blur(8px)}
+.public-player-modal.hidden{display:none!important}
+.public-player-card{position:relative;width:min(100%,520px);max-height:88dvh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:18px;background:#172233;color:#f7f9fc;box-shadow:0 20px 70px #0009}
+.public-player-close{position:absolute;right:12px;top:10px;width:36px;height:36px;border:0;border-radius:50%;background:#ffffff12;color:white;font-size:25px}
+.public-player-head{display:flex;align-items:center;gap:13px;margin:8px 42px 18px 0}
+.public-player-avatar{width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#ffffff12;font-size:34px}
+.public-player-head h2{margin:0;font:900 27px 'Barlow Condensed'}
+.public-player-head small{color:var(--muted)}
+.public-player-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.public-player-fields span{display:grid;gap:4px;padding:10px;border-radius:10px;background:#ffffff0a}
+.public-player-fields small,.public-game-row small{font-size:10px;color:var(--muted)}
+.public-player-fields b{font-size:13px;overflow-wrap:anywhere}
+.public-player-card h3{margin:20px 0 8px;font:800 21px 'Barlow Condensed'}
+.public-games{display:grid;gap:7px}
+.public-game-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px;border:1px solid #ffffff12;border-radius:10px;background:#ffffff06}
+.public-game-row b,.public-game-row small{display:block}
+.public-game-row strong{white-space:nowrap;color:var(--lime)}
+@media(max-width:420px){.profile-fields,.public-player-fields{grid-template-columns:1fr 1fr}.avatar-picker{grid-template-columns:repeat(6,minmax(0,1fr))}.avatar-picker button{font-size:22px}.public-player-card{padding:16px}}
