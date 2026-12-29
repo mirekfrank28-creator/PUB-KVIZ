@@ -122,11 +122,29 @@ function setupNavigation(){
  const nav=[...document.querySelectorAll('.nav-item')];
  nav.forEach(button=>button.addEventListener('click',()=>{
   nav.forEach(x=>x.classList.toggle('active',x===button));
-  const target=button.dataset.view==='hall'?'hall':button.dataset.view==='profile'?'profile-box':'home';
+  const target=button.dataset.view==='hall'?'hall':button.dataset.view==='profile'?(profile?'profile-home':'profile-create'):'home';
   const node=$(target);
   if(node){node.scrollIntoView({behavior:'smooth',block:'start'});}
-  if(button.dataset.view==='profile'&&!profile)say('Nejdřív si vytvoř hráčský profil.');
+  if(button.dataset.view==='profile'&&!profile){
+   say('Nejdřív si vytvoř hráčský profil. Zadej přezdívku a potvrď vytvoření.');
+   setTimeout(()=>$('nickname')?.focus(),350);
+  }
  }));
+ const daily=$('home')?.querySelector('.daily-choice');
+ if(daily){
+  daily.setAttribute('role','button');daily.setAttribute('tabindex','0');
+  daily.setAttribute('aria-label','Spustit denní kvíz');
+  const launch=()=>{
+   if(profile){$('play')?.click();}
+   else{
+    $('profile-create')?.scrollIntoView({behavior:'smooth',block:'center'});
+    say('Nejdřív si vytvoř hráčský profil. Pak můžeš denní kvíz rovnou spustit.');
+    setTimeout(()=>$('nickname')?.focus(),350);
+   }
+  };
+  daily.addEventListener('click',launch);
+  daily.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();launch();}});
+ }
  document.querySelectorAll('.hall-tab').forEach(button=>button.addEventListener('click',()=>{
   document.querySelectorAll('.hall-tab').forEach(x=>x.classList.toggle('active',x===button));
   const weekly=button.dataset.board==='week';
