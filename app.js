@@ -9,6 +9,24 @@ let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=
 const TOKEN_KEY='pubkviz_active_token_v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(s){const el=$('status');if(el)el.textContent=s}
+function showAuthNotice(message,type='error'){
+ let overlay=document.getElementById('auth-notice-overlay');
+ if(!overlay){
+  overlay=document.createElement('div');overlay.id='auth-notice-overlay';overlay.className='auth-notice-overlay';
+  const dialog=document.createElement('div');dialog.className='auth-notice-dialog';dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-modal','true');
+  const icon=document.createElement('div');icon.className='auth-notice-icon';icon.textContent='!';
+  const heading=document.createElement('h3');heading.className='auth-notice-title';heading.textContent='Přihlášení se nezdařilo';
+  const body=document.createElement('p');body.className='auth-notice-message';body.id='auth-notice-message';
+  const close=document.createElement('button');close.type='button';close.className='auth-notice-close';close.textContent='Rozumím';close.addEventListener('click',()=>overlay.remove());
+  dialog.append(icon,heading,body,close);overlay.append(dialog);document.body.append(overlay);
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+ }
+ overlay.querySelector('#auth-notice-message').textContent=message;
+ overlay.querySelector('.auth-notice-title').textContent=type==='success'?'Hotovo':type==='info'?'Informace':'Přihlášení se nezdařilo';
+ overlay.querySelector('.auth-notice-icon').textContent=type==='success'?'✓':type==='info'?'i':'!';
+ overlay.classList.toggle('is-success',type==='success');overlay.classList.toggle('is-info',type==='info');
+ overlay.querySelector('.auth-notice-close').focus();
+}
 function stopClock(){if(clock)clearInterval(clock);clock=null;if(answerTimer)clearTimeout(answerTimer);answerTimer=null}
 function friendlyError(error){
  const m=String(error?.message||error||'Neznámá chyba');
@@ -165,8 +183,8 @@ async function restoreAccount(){
   await loadProfile();
   $('restore-box')?.classList.add('hidden');$('profile-create')?.classList.add('hidden');nicknameStep=false;registrationOpen=false;
   if(status){status.textContent='Přihlášení proběhlo úspěšně.';status.classList.remove('auth-feedback-error','auth-feedback-pending')}
-  say('Přihlášení proběhlo úspěšně. Vítej zpět!');
- }catch(e){if(status){status.textContent=friendlyError(e);status.classList.add('auth-feedback-error')}}
+  showAuthNotice('Vítej zpět! Jsi úspěšně přihlášený.','success');
+ }catch(e){const message=friendlyError(e);if(status){status.textContent='';status.classList.remove('auth-feedback-error','auth-feedback-pending')}showAuthNotice(message,'error')}
  finally{if(button){button.disabled=false;button.textContent='Přihlásit se'}}
 }
 async function requestPasswordReset(){
