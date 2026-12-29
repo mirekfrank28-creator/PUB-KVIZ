@@ -5,7 +5,7 @@ const cfg=window.PUBKVIZ_CONFIG||{};
 const db=window.supabase?.createClient&&cfg.supabaseUrl&&cfg.supabasePublishableKey
  ?window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
  :null;
-let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false;
+let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false,playMode='fun';
 const TOKEN_KEY='pubkviz_active_token_v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(s){const el=$('status');if(el)el.textContent=s}
@@ -64,7 +64,9 @@ async function createProfile(){
  $('create-profile').disabled=true;
  try{
   const {data,error}=await db.from('player_profiles').insert({user_id:user.id,nickname:name}).select().single();
-  if(error)throw error;profile=data;nicknameStep=false;renderAccount();say('Profil vytvořen. Vítej v PUB KVÍZU!');await start();
+  if(error)throw error;profile=data;nicknameStep=false;renderAccount();
+  if(playMode==='fun'){say('Profil je připraven. Jdeme na to!');await start();}
+  else{say('Skvělé! Teď si vytvoř účet v části Registrace nebo se přihlas. Soutěžní kvíz se spustí až po přihlášení.');$('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});$('recovery-email')?.focus();}
  }catch(e){say(friendlyError(e))}finally{$('create-profile').disabled=false}
 }
 async function loadHistory(){
@@ -178,13 +180,30 @@ async function board(){
   el.className='leaderboard';el.innerHTML=rows.map((p,n)=>'<p><b>'+(n+1)+'. '+esc(p.nickname)+'</b><strong>'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů</small></p>').join('');
  }catch(e){el.className='empty';el.textContent=friendlyError(e)}
 }
+function openPlayMode(){$('mode-dialog')?.classList.remove('hidden')}
+function closePlayMode(){$('mode-dialog')?.classList.add('hidden')}
 function beginFlow(){
+ playMode='fun';closePlayMode();
  if(profile){start();return}
- nicknameStep=true;
- $('profile-create').classList.remove('hidden');
+ nicknameStep=true;$('profile-create').classList.remove('hidden');
  $('profile-create').scrollIntoView({behavior:'smooth',block:'center'});
- say('Krok 1: zvol si přezdívku. Pak se rovnou spustí kvíz.');
+ say('Zvol si přezdívku a můžeš rovnou hrát bez registrace.');
  setTimeout(()=>$('nickname')?.focus(),350);
+}
+function beginCompetition(){
+ closePlayMode();playMode='competition';
+ const confirmed=!!(user?.email&&!user?.is_anonymous&&user?.email_confirmed_at);
+ if(confirmed&&profile){start();return}
+ if(!profile){
+  nicknameStep=true;$('profile-create')?.classList.remove('hidden');
+  $('profile-create')?.scrollIntoView({behavior:'smooth',block:'center'});
+  say('🏆 Nejdřív si zvol přezdívku. Potom si vytvoříš účet nebo se přihlásíš. Soutěžní kvíz se bez přihlášení nespustí.');
+ }else{
+  $('profile-home')?.classList.remove('hidden');
+  $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start');
+  $('restore-box')?.classList.remove('hidden');
+  say('🏆 Na soutěžní režim potřebuješ účet. Přihlas se nebo dokonči registraci e-mailem.');
+ }
 }
 function pragueParts(date){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
@@ -237,7 +256,11 @@ function updateQuizCountdowns(){
  }
 }
 function setupNavigation(){
- $('start-intro')?.addEventListener('click',beginFlow);
+ $('start-intro')?.addEventListener('click',openPlayMode);
+ $('mode-close')?.addEventListener('click',closePlayMode);
+ $('mode-dialog')?.addEventListener('click',e=>{if(e.target===$('mode-dialog'))closePlayMode()});
+ $('play-fun')?.addEventListener('click',beginFlow);
+ $('play-compete')?.addEventListener('click',beginCompetition);
  const nav=[...document.querySelectorAll('.nav-item')];
  nav.forEach(button=>button.addEventListener('click',()=>{
   nav.forEach(x=>x.classList.toggle('active',x===button));
@@ -250,7 +273,7 @@ function setupNavigation(){
    $('home')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
  }));
- $('current-play')?.addEventListener('click',e=>{e.stopPropagation();beginFlow()});
+ $('current-play')?.addEventListener('click',e=>{e.stopPropagation();openPlayMode()});
  updateQuizCountdowns();
  setInterval(updateQuizCountdowns,1000);
  document.querySelectorAll('.hall-tab').forEach(button=>button.addEventListener('click',()=>{
