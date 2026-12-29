@@ -5,7 +5,7 @@ const cfg=window.PUBKVIZ_CONFIG||{};
 const db=window.supabase?.createClient&&cfg.supabaseUrl&&cfg.supabasePublishableKey
  ?window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
  :null;
-let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false;
+let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false;
 const TOKEN_KEY='pubkviz_active_token_v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(s){const el=$('status');if(el)el.textContent=s}
@@ -212,15 +212,28 @@ async function showResult(){
   $('review').innerHTML='<div class="review-summary"><div><strong>'+rows.filter(r=>r.correct).length+'</strong><span>správně</span></div><div><strong>'+wrong+'</strong><span>špatně</span></div><div><strong>'+missed+'</strong><span>bez odpovědi</span></div></div><div class="points-breakdown"><p><span>Základní body</span><b>'+base+' b.</b></p><p><span>Časové bonusy</span><b>+'+bonus+' b.</b></p><p class="total"><span>Celkem</span><b>'+(base+bonus)+' b.</b></p></div><h3 class="review-title">Vyhodnocení všech otázek</h3>'+rows.map(r=>{const chosen=r.chosen_index===null||r.chosen_index===undefined?'<em>Bez odpovědi</em>':esc(r.options[Number(r.chosen_index)]);const right=esc(r.options[Number(r.correct_index)]);return '<article class="review-item '+(r.correct?'good':'bad')+'"><div class="review-item-head"><span>OTÁZKA '+r.position+' · '+esc(r.category||'MIX')+'</span><b>'+(r.correct?'✓ SPRÁVNĚ':'✕ ŠPATNĚ')+'</b></div><h4>'+esc(r.question)+'</h4><p class="review-line"><small>Tvoje odpověď:</small> '+chosen+'</p>'+(r.correct?'':'<p class="review-line correct-line"><small>Správná odpověď:</small> <strong>'+right+'</strong></p>')+'<p class="review-points">'+Number(r.points||0)+' b. · základ '+Number(r.base_points||0)+' + bonus '+Number(r.speed_bonus||0)+'</p>'+(r.explanation?'<p class="explanation">'+esc(r.explanation)+'</p>':'')+'</article>'}).join('');
  }catch(e){$('review-loading').textContent='Podrobné vyhodnocení se nepodařilo načíst: '+friendlyError(e)}
 }
+async function showPreGameCountdown(){
+ const game=$('game');
+ for(let n=5;n>=1;n--){
+  game.innerHTML='<div class="prestart-countdown"><div class="eyebrow">PUB KVÍZ ZAČÍNÁ</div><p>Připrav se!</p><strong>'+n+'</strong><span>První otázka už se blíží…</span></div>';
+  await new Promise(resolve=>setTimeout(resolve,1000));
+ }
+}
 async function start(){
+ if(starting)return;
  if(!db||!profile){say('Nejdřív si vytvoř hráčský profil.');return}
- const play=$('play');play.disabled=true;say('Připravuji tvůj náhodný mix otázek…');
+ starting=true;
+ const play=$('play');if(play)play.disabled=true;
+ say('Připravuji tvůj náhodný mix otázek…');
  try{
   const {data,error}=await db.rpc('pubkviz_start',{p_nickname:profile.nickname});if(error)throw error;
   if(!data?.session_token)throw new Error('Server nevytvořil herní relaci.');
   token=data.session_token;score=0;correct=0;try{localStorage.setItem(TOKEN_KEY,token)}catch{}
-  ensureGame();$('home').classList.add('hidden');$('game').classList.remove('hidden');await loadQuestion();
- }catch(e){say(friendlyError(e));play.disabled=false}
+  ensureGame();$('home').classList.add('hidden');$('game').classList.remove('hidden');
+  await showPreGameCountdown();
+  await loadQuestion();
+ }catch(e){say(friendlyError(e));if(play)play.disabled=false;endToHome('Kvíz se nepodařilo spustit. Zkus to prosím znovu.')}
+ finally{starting=false}
 }
 async function init(){
  ensureGame();
