@@ -63,19 +63,39 @@ async function submitAnswer(choice){
   score=Number(data.score||0);correct=Number(data.correct_answers||0);
   const selected=$('game').querySelector('[data-n="'+choice+'"]');if(selected)selected.classList.add('selected');
   const card=$('game').querySelector('.question-card');
-  if(card){const result=document.createElement('p');result.className='hint';result.textContent=data.correct?'Správně! +'+data.points+' bodů':choice<0?'Čas vypršel.':'Tentokrát ne.';card.appendChild(result)}
-  if(data.finished){localStorage.removeItem(TOKEN_KEY);setTimeout(showResult,500);return}
-  answerTimer=setTimeout(loadQuestion,500);
+  if(card){
+   const result=document.createElement('div');result.className='answer-feedback '+(data.correct?'is-correct':'is-wrong');
+   result.innerHTML=data.correct
+    ?'<strong>Správně! +'+Number(data.points)+' bodů</strong><span>Základ 100 b. + časový bonus '+Number(data.speed_bonus||0)+' b. ('+Number(data.elapsed_seconds||0).toFixed(2)+' s)</span>'
+    :'<strong>'+(choice<0?'Čas vypršel.':'Špatná odpověď. 0 bodů.')+'</strong><span>Správná odpověď se zobrazí ve výsledném přehledu.</span>';
+   card.appendChild(result);
+  }
+  if(data.finished){try{localStorage.removeItem(TOKEN_KEY)}catch{};setTimeout(showResult,500);return}
+  answerTimer=setTimeout(loadQuestion,700);
  }catch(e){
   locked=false;
   $('game').innerHTML='<h2>Odpověď se nepodařilo uložit</h2><p class="hint">'+esc(friendlyError(e))+'</p><button type="button" class="primary" id="retry">Zkusit znovu</button><button type="button" class="secondary" id="quit">Zpět na úvod</button>';
   $('retry').onclick=loadQuestion;$('quit').onclick=()=>endToHome('Relace byla opuštěna.');
  }
 }
-function showResult(){
+async function showResult(){
  stopClock();
- $('game').innerHTML='<div class="eyebrow">KONEC KVÍZU · TOTÁLNÍ MIX</div><h2>Tvůj výsledek</h2><div class="score">'+score.toLocaleString('cs-CZ')+'</div><p class="result-copy">Správně '+correct+' z 20 otázek.</p><p class="hint">Výsledek byl uložen do společného žebříčku.</p><button type="button" class="primary" id="back">Zpět na úvod</button>';
- $('back').onclick=()=>endToHome('Výsledek je uložen. Můžeš si zahrát znovu.');board();
+ $('game').innerHTML='<div class="eyebrow">KONEC KVÍZU · TOTÁLNÍ MIX</div><h2>Tvůj výsledek</h2><div class="score">'+score.toLocaleString('cs-CZ')+'</div><p class="result-copy">Správně '+correct+' z 20 otázek.</p><div id="review-loading" class="hint">Načítám podrobné vyhodnocení…</div><div id="review"></div><button type="button" class="primary" id="back">Zpět na úvod</button>';
+ $('back').onclick=()=>endToHome('Výsledek je uložen. Můžeš si zahrát znovu.');
+ board();
+ try{
+  const {data,error}=await db.rpc('pubkviz_review',{p_token:token});
+  if(error)throw error;
+  const rows=Array.isArray(data.questions)?data.questions:[];
+  let base=0,bonus=0,wrong=0,missed=0;
+  rows.forEach(r=>{base+=Number(r.base_points||0);bonus+=Number(r.speed_bonus||0);if(r.chosen_index===null)missed++;else if(!r.correct)wrong++});
+  $('review-loading').remove();
+  $('review').innerHTML='<div class="review-summary"><div><strong>'+rows.filter(r=>r.correct).length+'</strong><span>správně</span></div><div><strong>'+wrong+'</strong><span>špatně</span></div><div><strong>'+missed+'</strong><span>bez odpovědi</span></div></div><div class="points-breakdown"><p><span>Základní body</span><b>'+base+' b.</b></p><p><span>Časové bonusy</span><b>+'+bonus+' b.</b></p><p class="total"><span>Celkem</span><b>'+(base+bonus)+' b.</b></p></div><h3 class="review-title">Vyhodnocení všech otázek</h3>'+rows.map(r=>{
+   const chosen=r.chosen_index===null||r.chosen_index===undefined?'<em>Bez odpovědi</em>':esc(r.options[Number(r.chosen_index)]);
+   const right=esc(r.options[Number(r.correct_index)]);
+   return '<article class="review-item '+(r.correct?'good':'bad')+'"><div class="review-item-head"><span>OTÁZKA '+r.position+' · '+esc(r.category||'MIX')+'</span><b>'+(r.correct?'✓ SPRÁVNĚ':'✕ ŠPATNĚ')+'</b></div><h4>'+esc(r.question)+'</h4><p class="review-line"><small>Tvoje odpověď:</small> '+chosen+'</p>'+(r.correct?'':'<p class="review-line correct-line"><small>Správná odpověď:</small> <strong>'+right+'</strong></p>')+'<p class="review-points">'+Number(r.points||0)+' b. · základ '+Number(r.base_points||0)+' + bonus '+Number(r.speed_bonus||0)+'</p>'+(r.explanation?'<p class="explanation">'+esc(r.explanation)+'</p>':'')+'</article>';
+  }).join('');
+ }catch(e){$('review-loading').textContent='Podrobné vyhodnocení se nepodařilo načíst: '+friendlyError(e)}
 }
 async function start(){
  if(!db){say('Databáze není dostupná. Obnov stránku nebo zkus jiný prohlížeč.');return}
