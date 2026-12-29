@@ -28,7 +28,7 @@ function renderAuthStatus(){
  const el=$('auth-status');if(!el||!user)return;
  const hasEmail=!!user.email,linked=hasEmail&&!user.is_anonymous;
  $('email-link-controls')?.classList.toggle('hidden',hasEmail);
- $('registration-box')?.classList.toggle('hidden',!hasEmail&&!registrationOpen);
+ $('registration-box')?.classList.toggle('hidden',hasEmail||!registrationOpen);
  $('signed-in-controls')?.classList.toggle('hidden',!hasEmail);
  $('restore-box')?.classList.toggle('hidden',hasEmail||registrationOpen);
  if(linked){el.textContent='Přihlášený účet: '+user.email+' · tvůj postup je propojený s e-mailem.';}
@@ -43,7 +43,7 @@ async function loadProfile(){
  renderAuthStatus();renderAccount();
 }
 function renderAccount(){
- $('profile-create').classList.toggle('hidden',!!profile||!nicknameStep);
+ $('profile-create').classList.toggle('hidden',!!profile||!nicknameStep||!!(user?.email&&!user?.is_anonymous));
  $('profile-home').classList.toggle('hidden',!profile);
  $('play').classList.toggle('hidden',!profile);
  $('start-intro').classList.remove('hidden');
@@ -126,7 +126,8 @@ async function restoreAccount(){
  const email=$('restore-email').value.trim().toLowerCase(),password=$('restore-password').value;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!password){$('restore-status').textContent='Zadej e-mail a heslo.';return}
  if(profile&&user?.is_anonymous&&!window.confirm('Na tomto zařízení máš nepropojený profil. Přihlášením k jinému účtu se tento profil nepřenese a zůstane oddělený. Chceš pokračovat?'))return;
- $('restore-account').disabled=true;
+ nicknameStep=false;$('profile-create')?.classList.add('hidden');
+ $('restore-account').disabled=true;$('restore-account').textContent='Přihlašuji…';
  try{
   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
   user=data.user;await loadProfile();
@@ -134,7 +135,7 @@ async function restoreAccount(){
   $('restore-status').textContent='';
   say('Přihlášení proběhlo úspěšně. Vítej zpět!');
  }catch(e){$('restore-status').textContent=friendlyError(e)}
- finally{$('restore-account').disabled=false}
+ finally{$('restore-account').disabled=false;$('restore-account').textContent='Přihlásit se'}
 }
 async function requestPasswordReset(){
  const email=$('restore-email').value.trim().toLowerCase();
@@ -289,8 +290,9 @@ function setupNavigation(){
   if(button.dataset.view==='hall'){
    $('hall')?.scrollIntoView({behavior:'smooth',block:'start'});
   }else if(button.dataset.view==='profile'){
+   nicknameStep=false;renderAccount();
    if(profile){$('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});}
-   else{beginFlow();}
+   else{$('restore-box')?.classList.remove('hidden');$('restore-box')?.scrollIntoView({behavior:'smooth',block:'start'});}
   }else{
    $('home')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
@@ -405,6 +407,7 @@ async function init(){
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
  $('show-registration')?.addEventListener('click',()=>{
   registrationOpen=true;
+  nicknameStep=false;$('profile-create')?.classList.add('hidden');
   $('restore-box')?.classList.add('hidden');
   $('registration-box')?.classList.remove('hidden');
   $('registration-box')?.scrollIntoView({behavior:'smooth',block:'start'});
