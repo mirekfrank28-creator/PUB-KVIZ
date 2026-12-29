@@ -267,15 +267,16 @@ async function board(period='day',sort=boardSort){
  boardSort=sort;
  const labels={day:['Denní žebříček','Dnes'],week:['Týdenní žebříček','Pondělí až neděle'],month:['Měsíční žebříček','Tento měsíc'],year:['Roční žebříček','Tento rok']};
  const [heading,sub]=labels[period]||labels.day;
- const sortLabels={points:'Nejvíc bodů',quizzes:'Nejvíc odehraných kvízů',average:'Nejvyšší průměr bodů na kvíz'};
  if($('board-title'))$('board-title').textContent=heading;
  if($('board-subtitle'))$('board-subtitle').textContent=sub;
  document.querySelectorAll('.board-sort-btn').forEach(b=>b.classList.toggle('active',b.dataset.sort===sort));
+ el.className='empty';el.textContent='Načítám žebříček…';
  try{
-  el.className='empty';el.textContent='Načítám žebříček…';
+  if(!db)throw new Error('Databáze není dostupná. Obnov stránku a zkus to znovu.');
   const {data,error}=await db.rpc('pubkviz_leaderboard_period',{p_period:period,p_sort:sort});
   if(error)throw error;
-  const rows=data||[];
+  if(!Array.isArray(data))throw new Error('Server vrátil neplatná data žebříčku.');
+  const rows=data;
   const score=p=>sort==='quizzes'?Number(p.quizzes_played).toLocaleString('cs-CZ')+' kvízů':sort==='average'?Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz':Number(p.total_points).toLocaleString('cs-CZ')+' b.';
   const podium=$('hall')?.querySelector('.podium');
   if(podium){
@@ -291,7 +292,10 @@ async function board(period='day',sort=boardSort){
   el.className='leaderboard';
   el.innerHTML=rows.map(p=>'<p><b>'+Number(p.place)+'. <button type="button" class="player-link" data-player="'+esc(p.nickname)+'">'+esc(p.nickname)+'</button></b><strong>'+score(p)+'</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů · průměr '+Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz</small></p>').join('');
   el.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));
- }catch(e){el.className='empty';el.textContent=friendlyError(e)}
+ }catch(e){
+  el.className='empty';
+  el.textContent='Žebříček se nepodařilo načíst: '+friendlyError(e);
+ }
 }
 
 let selectedProfileAvatar='🍺';
