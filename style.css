@@ -75,3 +75,52 @@ input{font-size:16px;appearance:none;-webkit-appearance:none}
 .history-row strong{white-space:nowrap}.past-detail{margin:12px 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
 .hidden{display:none!important}
 
+
+
+/* PUB KVIZ navigation and competition screens */
+.main-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 0 4px;position:sticky;top:0;z-index:5;background:rgba(17,24,39,.94);backdrop-filter:blur(14px)}
+.nav-item{min-height:48px;border:1px solid var(--line);border-radius:12px;background:#1b2637;color:#c0cada;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px}
+.nav-item span{font-size:16px}
+.nav-item.active{background:var(--lime);border-color:var(--lime);color:#111827}
+.quiz-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:620px;margin:0 auto 22px;text-align:left}
+.quiz-choice{position:relative;overflow:hidden;padding:16px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#26364a,#172233)}
+.special-choice{background:linear-gradient(145deg,#382c50,#211d35)}
+.choice-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.choice-icon{font-size:25px}
+.choice-tag{font-size:8px;letter-spacing:1px;color:var(--lime);font-weight:900}
+.quiz-choice h2{font:900 25px 'Barlow Condensed';margin:15px 0 5px}
+.quiz-choice p{font-size:11px;line-height:1.5;color:#c0cada;min-height:48px;margin:0}
+.choice-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.choice-meta span{font-size:9px;color:#e8edf5;background:#ffffff12;border-radius:20px;padding:5px 8px}
+.hall-panel{scroll-margin-top:85px}
+.hall-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#111b2a;padding:5px;border-radius:11px;margin:18px 0 12px}
+.hall-tab{min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:800;font-size:12px}
+.hall-tab.active{background:var(--lime);color:#111827}
+.podium{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:8px;margin:18px 0 15px;text-align:center}
+.podium-place{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:5px;padding:12px 4px 10px;border:1px solid var(--line);border-radius:12px 12px 7px 7px;background:linear-gradient(180deg,#28384c,#172233);min-height:112px}
+.podium-place.first{min-height:145px;border-color:#b99443;background:linear-gradient(180deg,#5b4825,#242536)}
+.podium-place.second{min-height:124px}
+.podium-medal{font-size:25px}
+.podium-place strong{font:900 28px 'Barlow Condensed';color:var(--lime)}
+.podium-place span{font-size:9px;color:#c0cada}
+.hall-rule{display:grid;gap:5px;padding:12px 13px;border:1px solid #d8ff5544;border-radius:10px;background:#d8ff550b}
+.hall-rule strong{font-size:11px;color:var(--lime)}
+.hall-rule span,.hall-note{font-size:10px;line-height:1.5;color:var(--muted)}
+.board-heading{margin-top:22px;align-items:center}
+.board-heading h3{margin:0;font:800 21px 'Barlow Condensed'}
+.hall-note{padding:10px 0 0}
+.leaderboard p{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:0;border-bottom:1px solid #ffffff15;padding:12px 4px}
+.leaderboard p b{font-size:12px}
+.leaderboard p strong{font-size:12px;color:var(--lime)}
+.leaderboard p small{grid-column:1/-1;color:var(--muted);font-size:9px}
+.profile-box{scroll-margin-top:90px}
+#home{scroll-margin-top:85px}
+@media(max-width:480px){
+ .quiz-choice-grid{gap:8px}
+ .quiz-choice{padding:12px}
+ .quiz-choice h2{font-size:22px}
+ .quiz-choice p{font-size:10px;min-height:58px}
+ .choice-tag{font-size:7px}
+ .nav-item{font-size:11px;gap:5px}
+ .podium{gap:5px}
+}
