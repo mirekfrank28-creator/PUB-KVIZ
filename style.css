@@ -75,5 +75,3 @@ input{font-size:16px;appearance:none;-webkit-appearance:none}
 .history-row strong{white-space:nowrap}.past-detail{margin:12px 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
 .hidden{display:none!important}
 
-.google-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:9px}
-.google-g{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#4285f4;font-weight:900;font-family:Arial,sans-serif}
