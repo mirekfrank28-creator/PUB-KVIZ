@@ -61,17 +61,9 @@ async function submitAnswer(choice){
   const {data,error}=await db.rpc('pubkviz_answer',{p_token:token,p_choice:choice});
   if(error)throw error;
   score=Number(data.score||0);correct=Number(data.correct_answers||0);
-  const selected=$('game').querySelector('[data-n="'+choice+'"]');if(selected)selected.classList.add('selected');
-  const card=$('game').querySelector('.question-card');
-  if(card){
-   const result=document.createElement('div');result.className='answer-feedback '+(data.correct?'is-correct':'is-wrong');
-   result.innerHTML=data.correct
-    ?'<strong>Správně! +'+Number(data.points)+' bodů</strong><span>Základ 100 b. + časový bonus '+Number(data.speed_bonus||0)+' b. ('+Number(data.elapsed_seconds||0).toFixed(2)+' s)</span>'
-    :'<strong>'+(choice<0?'Čas vypršel.':'Špatná odpověď. 0 bodů.')+'</strong><span>Správná odpověď se zobrazí ve výsledném přehledu.</span>';
-   card.appendChild(result);
-  }
-  if(data.finished){try{localStorage.removeItem(TOKEN_KEY)}catch{};setTimeout(showResult,500);return}
-  answerTimer=setTimeout(loadQuestion,700);
+  // Během hry neukazujeme správnost ani bodový zisk. Detailní rozbor přijde až po 20. otázce.
+  if(data.finished){try{localStorage.removeItem(TOKEN_KEY)}catch{};setTimeout(showResult,350);return}
+  answerTimer=setTimeout(loadQuestion,250);
  }catch(e){
   locked=false;
   $('game').innerHTML='<h2>Odpověď se nepodařilo uložit</h2><p class="hint">'+esc(friendlyError(e))+'</p><button type="button" class="primary" id="retry">Zkusit znovu</button><button type="button" class="secondary" id="quit">Zpět na úvod</button>';
