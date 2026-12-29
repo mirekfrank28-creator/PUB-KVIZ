@@ -53,8 +53,14 @@
           <h3>Záloha a přenos profilu</h3>
           <p class="hint">Propoj svůj profil ověřeným e-mailem. Na jiném telefonu se stejnou adresou obnovíš přezdívku, body i historii.</p>
           <p class="hint" id="auth-status"></p>
-          <input id="recovery-email" type="email" autocomplete="email" placeholder="Tvůj e-mail">
-          <button class="secondary" id="link-email">Propojit e-mail</button>
+          <div id="email-link-controls">
+            <input id="recovery-email" type="email" autocomplete="email" placeholder="Tvůj e-mail">
+            <button class="secondary" id="link-email">Propojit e-mail</button>
+          </div>
+          <div id="signed-in-controls" class="hidden">
+            <button class="secondary" id="sign-out">Odhlásit se</button>
+            <button class="text-button" id="switch-account">Přihlásit se k jinému účtu</button>
+          </div>
           <p class="hint" id="recovery-status"></p>
         </div>
       </div>
