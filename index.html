@@ -18,7 +18,7 @@
       <div id="account-status" class="hint">Připravuji hráčský účet…</div>
       <div id="profile-create" class="account-box hidden">
         <label for="nickname">Zvol si přezdívku</label>
-        <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Např. Hosp 반odař">
+        <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Např. Hospodař">
         <button class="primary" id="create-profile">Vytvořit můj profil <span>→</span></button>
       </div>
       <div id="profile-home" class="profile-box hidden">
@@ -30,16 +30,20 @@
           <h3>Záloha a přenos profilu</h3>
           <p class="hint">Přidej soukromý e-mail. Na jiném telefonu si přes něj obnovíš stejný profil i historii.</p>
           <input id="recovery-email" type="email" autocomplete="email" placeholder="Tvůj e-mail">
-          <button class="secondary" id="link-email">Zabezpečit můj účet</button>
+          <button class="secondary" id="link-email">Propojit e-mail</button>
           <p class="hint" id="recovery-status"></p>
+          <button class="secondary google-button" id="link-google"><span class="google-g">G</span> Propojit Google účet</button>
+          <p class="hint" id="google-link-status"></p>
         </div>
       </div>
       <div id="restore-box" class="account-box">
         <h3>Máš už svůj profil?</h3>
         <p class="hint">Na novém zařízení si můžeš poslat přihlašovací odkaz na e-mail propojený s účtem.</p>
         <input id="restore-email" type="email" autocomplete="email" placeholder="E-mail účtu">
-        <button class="secondary" id="restore-account">Obnovit můj profil</button>
+        <button class="secondary" id="restore-account">Poslat přihlašovací odkaz</button>
         <p class="hint" id="restore-status"></p>
+        <button class="secondary google-button" id="restore-google"><span class="google-g">G</span> Přihlásit přes Google</button>
+        <p class="hint" id="restore-google-status"></p>
       </div>
       <button class="primary hidden" id="play">Spustit můj kvíz <span>→</span></button>
       <p class="hint" id="status">Připojení k hernímu serveru se ověřuje…</p>
