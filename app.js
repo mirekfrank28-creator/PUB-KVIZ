@@ -200,7 +200,7 @@ function beginCompetition(){
   say('🏆 Nejdřív si zvol přezdívku. Potom si vytvoříš účet nebo se přihlásíš. Soutěžní kvíz se bez přihlášení nespustí.');
  }else{
   $('profile-home')?.classList.remove('hidden');
-  $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start');
+  $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});
   $('restore-box')?.classList.remove('hidden');
   say('🏆 Na soutěžní režim potřebuješ účet. Přihlas se nebo dokonči registraci e-mailem.');
  }
@@ -377,7 +377,7 @@ async function init(){
   say(message);
  }
  $('create-profile')?.addEventListener('click',createProfile);
- $('play')?.addEventListener('click',start);
+ $('play')?.addEventListener('click',openPlayMode);
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
  $('restore-account')?.addEventListener('click',restoreAccount);
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
