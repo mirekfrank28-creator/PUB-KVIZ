@@ -208,9 +208,13 @@ function beginCompetition(){
  const confirmed=!!(user?.email&&!user?.is_anonymous&&user?.email_confirmed_at);
  if(confirmed&&profile){start();return}
  if(!profile){
-  nicknameStep=true;$('profile-create')?.classList.remove('hidden');
+  nicknameStep=true;
+  $('competition-register-fields')?.classList.remove('hidden');
+  $('create-profile').innerHTML='Vytvořit účet a soutěžit <span>→</span>';
+  $('profile-create')?.classList.remove('hidden');
   $('profile-create')?.scrollIntoView({behavior:'smooth',block:'center'});
-  say('🏆 Nejdřív si zvol přezdívku. Potom si vytvoříš účet nebo se přihlásíš. Soutěžní kvíz se bez přihlášení nespustí.');
+  say('🏆 Vyber si přezdívku a vyplň e-mail s heslem. Po potvrzení e-mailu můžeš soutěžit.');
+  setTimeout(()=>$('nickname')?.focus(),300);
  }else{
   $('profile-home')?.classList.remove('hidden');
   $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});
