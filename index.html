@@ -106,27 +106,11 @@
         <div class="profile-stats" id="profile-stats"></div>
         <div class="section-head"><h3>Moje historie</h3><span class="muted">Posledních 50 her</span></div>
         <div id="my-history" class="history-list"></div>
-        <div class="account-box hidden" id="registration-box">
-          <h3>Registrace</h3>
-          <p class="hint">Vytvoř si účet pomocí e-mailu a hesla. Potom se můžeš kdykoliv přihlásit.</p>
-          <p class="hint" id="auth-status"></p>
-          <div id="email-link-controls">
-            <input id="recovery-email" type="email" autocomplete="email" placeholder="E-mail">
-            <input id="account-password" type="password" autocomplete="new-password" placeholder="Vytvoř heslo (min. 8 znaků)">
-            <input id="account-password-confirm" type="password" autocomplete="new-password" placeholder="Potvrď heslo">
-            <button class="secondary" id="link-email">Zaregistrovat se</button>
-          </div>
-          <div id="password-recovery" class="hidden">
-            <input id="new-password" type="password" autocomplete="new-password" placeholder="Nové heslo (min. 8 znaků)">
-            <button class="secondary" id="save-new-password">Uložit nové heslo</button>
-          </div>
-          <div id="signed-in-controls" class="hidden">
-            <button class="secondary" id="sign-out">Odhlásit se</button>
-            <button class="text-button" id="switch-account">Přihlásit se k jinému účtu</button>
-          </div>
-          <p class="hint" id="recovery-status"></p>
-        </div>
-      </div>
+        <div class="account-box hidden" id="signed-in-controls">
+          <p class="hint">Jsi přihlášený ke svému soutěžnímu účtu.</p>
+          <button class="secondary" id="sign-out">Odhlásit se</button>
+          <button class="text-button" id="switch-account">Přihlásit se k jinému účtu</button>
+        </div>      </div>
       <div id="restore-box" class="account-box">
         <h3>Přihlášení do účtu</h3>
         <p class="hint">Přihlas se e-mailem a heslem. Načte se tvoje přezdívka i herní historie.</p>
