@@ -307,6 +307,29 @@ function nextDailySlots(now){
  if(now>=todayNoon)return {currentStart:todayNoon,currentEnd:tomorrowMid,nextStart:tomorrowMid,nextEnd:tomorrowNoon,currentName:'Denní kvíz',nextName:'Noční kvíz'};
  return {currentStart:todayMid,currentEnd:todayNoon,nextStart:todayNoon,nextEnd:tomorrowMid,currentName:'Noční kvíz',nextName:'Denní kvíz'};
 }
+function nextBoardReset(period,now){
+ const p=pragueParts(now);
+ let y=p.year,m=p.month,d=p.day;
+ if(period==='week'){
+  const weekday=new Date(Date.UTC(y,m-1,d)).getUTCDay();
+  const daysUntilMonday=(8-weekday)%7||7;
+  const next=new Date(Date.UTC(y,m-1,d+daysUntilMonday));
+  y=next.getUTCFullYear();m=next.getUTCMonth()+1;d=next.getUTCDate();
+ }else if(period==='month'){
+  if(m===12){y++;m=1}else m++;
+  d=1;
+ }else if(period==='year'){y++;m=1;d=1}
+ else{d++}
+ const next=new Date(Date.UTC(y,m-1,d));
+ return pragueLocalToUtc(next.getUTCFullYear(),next.getUTCMonth()+1,next.getUTCDate(),0);
+}
+function updateBoardCountdown(){
+ const active=document.querySelector('.hall-tab.active');
+ const period=active?.dataset.board||'day';
+ const labels={day:'Denní žebříček se obnoví za',week:'Týdenní žebříček se obnoví za',month:'Měsíční žebříček se obnoví za',year:'Roční žebříček se obnoví za'};
+ const el=$('board-reset-countdown');
+ if(el){el.innerHTML='<span>'+labels[period]+'</span><strong>'+formatCountdown(nextBoardReset(period,new Date())-Date.now())+'</strong>'}
+}
 function formatCountdown(ms){
  const total=Math.max(0,Math.floor(ms/1000)),days=Math.floor(total/86400),hours=Math.floor(total%86400/3600),minutes=Math.floor(total%3600/60),seconds=total%60;
  const pad=n=>String(n).padStart(2,'0');
@@ -360,6 +383,7 @@ function setupNavigation(){
  $('current-play')?.addEventListener('click',e=>{e.stopPropagation();openPlayMode()});
  updateQuizCountdowns();
  setInterval(updateQuizCountdowns,1000);
+ updateBoardCountdown();setInterval(updateBoardCountdown,1000);
  document.querySelectorAll('.hall-tab').forEach(button=>button.addEventListener('click',()=>{
   document.querySelectorAll('.hall-tab').forEach(x=>x.classList.toggle('active',x===button));
   $('weekly-rule')?.classList.add('hidden');$('weekly-note')?.classList.add('hidden');
