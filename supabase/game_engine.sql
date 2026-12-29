@@ -138,7 +138,7 @@ begin
    'score',s.total_points,'correct_answers',s.correct_count);
 end $$;
 
-create or replace view public.leaderboard_public as
+create or replace view public.leaderboard_public with (security_invoker=false) as
 select nickname,sum(total_points)::integer as total_points,count(*)::integer as quizzes_played
 from public.quiz_sessions where completed_at is not null
 group by nickname order by sum(total_points) desc,count(*) desc limit 100;
