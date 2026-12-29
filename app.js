@@ -407,7 +407,7 @@ async function init(){
   registrationOpen=true;
   $('restore-box')?.classList.add('hidden');
   $('registration-box')?.classList.remove('hidden');
-  $('registration-box')?.scrollIntoView({behavior:'smooth',block:'center'});
+  $('registration-box')?.scrollIntoView({behavior:'smooth',block:'start'});
   $('recovery-email')?.focus({preventScroll:true});
  });
  $('save-new-password')?.addEventListener('click',saveNewPassword);
