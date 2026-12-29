@@ -258,3 +258,13 @@ body.quiz-active .answer{
   body.quiz-active .answers{gap:5px}
   body.quiz-active .track{margin:5px 0 8px}
 }
+
+/* Live quiz schedule cards */
+.quiz-choice-grid{grid-template-columns:1fr 1fr}
+.quiz-choice{min-width:0}
+.next-choice{background:linear-gradient(145deg,#26394a,#172637)}
+.countdown-label{margin-top:16px;color:#aab8ca;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.quiz-countdown{font:900 clamp(25px,6vw,34px)/1 'Barlow Condensed';letter-spacing:1px;color:var(--lime);font-variant-numeric:tabular-nums;margin:7px 0 2px;white-space:nowrap}
+.choice-action{width:100%;margin-top:14px;min-height:42px;border:0;border-radius:9px;background:var(--lime);color:#111827;font-size:10px;font-weight:900;letter-spacing:.5px}
+.special-state{display:inline-block;margin-top:12px;color:#e4caff;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+@media(max-width:600px){.quiz-choice-grid{grid-template-columns:1fr}.quiz-choice{padding:17px}.quiz-countdown{font-size:32px}.choice-action{min-height:46px}}
