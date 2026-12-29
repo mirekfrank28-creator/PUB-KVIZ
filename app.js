@@ -92,7 +92,7 @@ async function linkRecoveryEmail(){
  const email=$('recovery-email').value.trim().toLowerCase();
  const password=$('account-password').value;
  const confirm=$('account-password-confirm').value;
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){$('recovery-status').textContent='Zadej platný e-mail.';return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('recovery-status').textContent='Zadej platný e-mail.';return}
  if(password.length<8){$('recovery-status').textContent='Heslo musí mít alespoň 8 znaků.';return}
  if(password!==confirm){$('recovery-status').textContent='Hesla se neshodují.';return}
  $('link-email').disabled=true;
@@ -105,7 +105,7 @@ async function linkRecoveryEmail(){
 }
 async function restoreAccount(){
  const email=$('restore-email').value.trim().toLowerCase(),password=$('restore-password').value;
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!password){$('restore-status').textContent='Zadej e-mail a heslo.';return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!password){$('restore-status').textContent='Zadej e-mail a heslo.';return}
  if(profile&&user?.is_anonymous&&!window.confirm('Na tomto zařízení máš nepropojený profil. Přihlášením k jinému účtu se tento profil nepřenese a zůstane oddělený. Chceš pokračovat?'))return;
  $('restore-account').disabled=true;
  try{
@@ -119,7 +119,7 @@ async function restoreAccount(){
 }
 async function requestPasswordReset(){
  const email=$('restore-email').value.trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){$('restore-status').textContent='Nejdřív zadej e-mail.';return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('restore-status').textContent='Nejdřív zadej e-mail.';return}
  $('forgot-password').disabled=true;
  try{
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});if(error)throw error;
@@ -155,16 +155,6 @@ function showAccountSwitch(){
  $('restore-box')?.classList.remove('hidden');
  $('restore-box')?.scrollIntoView({behavior:'smooth',block:'center'});
  $('restore-email')?.focus({preventScroll:true});
-}
-async function restoreAccount(){
- if(profile&&user?.is_anonymous&&!window.confirm('Na tomto zařízení máš nepropojený profil. Přihlášením k jinému účtu se tento profil nepřenese a zůstane oddělený na původním zařízení. Chceš pokračovat?'))return;
- const email=$('restore-email').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('restore-status').textContent='Zadej platnou e-mailovou adresu.';return}
- $('restore-account').disabled=true;
- try{
-  const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/',shouldCreateUser:false}});
-  if(error)throw error;
-  $('restore-status').textContent='Pokud je tento e-mail propojený s účtem, poslali jsme přihlašovací odkaz. Otevři ho na tomto zařízení. Nepotvrzený anonymní profil zůstane oddělený.';
- }catch(e){$('restore-status').textContent=friendlyError(e)}finally{$('restore-account').disabled=false}
 }
 async function board(){
  const el=$('leaderboard');if(!el)return;
