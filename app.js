@@ -26,13 +26,14 @@ async function ensureAuth(){
 }
 function renderAuthStatus(){
  const el=$('auth-status');if(!el||!user)return;
- const linked=!!user.email&&!user.is_anonymous;
- $('email-link-controls')?.classList.toggle('hidden',linked);
- $('signed-in-controls')?.classList.toggle('hidden',!linked);
- $('restore-box')?.classList.toggle('hidden',linked);
+ const hasEmail=!!user.email,linked=hasEmail&&!user.is_anonymous;
+ $('email-link-controls')?.classList.toggle('hidden',hasEmail);
+ $('registration-box')?.classList.toggle('hidden',hasEmail);
+ $('signed-in-controls')?.classList.toggle('hidden',!hasEmail);
+ $('restore-box')?.classList.toggle('hidden',hasEmail);
  if(linked){el.textContent='Přihlášený účet: '+user.email+' · tvůj postup je propojený s e-mailem.';}
- else if(user.email){el.textContent='E-mail čeká na potvrzení. Potvrď odkaz v doručené poště.';}
- else{el.textContent='Hraješ jako host. Propojením e-mailu zabezpečíš přezdívku i historii.';}
+ else if(hasEmail){el.textContent='Registrace proběhla. Pokud máš zapnuté potvrzení e-mailu, zkontroluj doručenou poštu i spam.';}
+ else{el.textContent='Hraješ jako host. Registrací zabezpečíš přezdívku i historii.';}
 }
 async function loadProfile(){
  if(!user)return;
@@ -113,9 +114,11 @@ async function linkRecoveryEmail(){
  if(password!==confirm){$('recovery-status').textContent='Hesla se neshodují.';return}
  $('link-email').disabled=true;
  try{
-  const {error}=await db.auth.updateUser({email,password},{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});
+  const {data,error}=await db.auth.updateUser({email,password},{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});
   if(error)throw error;
-  $('recovery-status').textContent='Účet a heslo jsou nastavené. Potvrď e-mail z doručené pošty. Tvůj současný profil zůstává zachovaný.';
+  if(data?.user)user=data.user;
+  renderAuthStatus();
+  $('recovery-status').textContent='Registrace proběhla. Pokud je vyžadováno potvrzení, přijde ti e-mail. Zkontroluj také spam.';
  }catch(e){$('recovery-status').textContent=friendlyError(e)}
  finally{$('link-email').disabled=false}
 }
