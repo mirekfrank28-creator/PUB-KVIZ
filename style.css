@@ -191,3 +191,70 @@ body.quiz-active .prestart-countdown{min-height:0;flex:1}
 #email-link-controls input,#password-recovery input,#restore-box input{width:100%;box-sizing:border-box}
 #restore-box{display:flex;flex-direction:column;gap:9px}
 #restore-box .text-button{align-self:flex-start}
+
+
+/* Full-screen immersive quiz */
+html:has(body.quiz-active),
+body.quiz-active{
+  width:100%;
+  height:100%;
+  min-height:100%;
+  overflow:hidden;
+}
+body.quiz-active{
+  min-height:100dvh;
+  height:100dvh;
+  padding:0;
+  margin:0;
+}
+body.quiz-active .shell{
+  width:100%;
+  max-width:none;
+  height:100dvh;
+  min-height:100dvh;
+  margin:0;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  justify-content:stretch;
+}
+body.quiz-active #game{
+  width:100%;
+  max-width:none;
+  height:100%;
+  min-height:0;
+  flex:1;
+  margin:0;
+  padding:clamp(12px,2.5vh,28px) clamp(14px,4vw,36px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+body.quiz-active .quiz{
+  width:100%;
+  max-width:900px;
+  margin:auto;
+}
+body.quiz-active .question-card{
+  width:100%;
+  padding:clamp(18px,4vh,36px);
+  margin-top:12px;
+}
+body.quiz-active .question-card h2{
+  font-size:clamp(25px,5vh,44px);
+  line-height:1.12;
+}
+body.quiz-active .answers{
+  gap:clamp(9px,1.8vh,16px);
+}
+body.quiz-active .answer{
+  min-height:clamp(54px,9vh,76px);
+  padding:clamp(13px,2.2vh,20px);
+  font-size:clamp(14px,2vh,18px);
+}
+@media (orientation:landscape) and (max-height:520px){
+  body.quiz-active #game{padding:8px 18px}
+  body.quiz-active .question-card{padding:10px 16px}
+  body.quiz-active .question-card h2{font-size:clamp(18px,4.5vh,25px);margin:2px 0 8px}
+  body.quiz-active .answer{min-height:38px;padding:7px 10px;font-size:12px}
+  body.quiz-active .answers{gap:5px}
+  body.quiz-active .track{margin:5px 0 8px}
+}
