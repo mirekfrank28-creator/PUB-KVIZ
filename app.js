@@ -545,6 +545,8 @@ async function start(){
  finally{starting=false}
 }
 async function init(){
+ // Načti veřejný žebříček nezávisle na obnově přihlášení; Safari může auth obnovu zdržet.
+ let initStatusTimer=setTimeout(()=>{if($('status')?.textContent==='Připojení k hernímu serveru se ověřuje…')say('Server se načítá. Žebříček se mezitím načítá samostatně.');},10000);
  document.addEventListener('click',event=>{
   const target=event.target?.closest?.('#restore-account');
   if(target){event.preventDefault();restoreAccount();}
@@ -563,8 +565,10 @@ async function init(){
  $('sign-out')?.addEventListener('click',signOutAccount);
  $('switch-account')?.addEventListener('click',showAccountSwitch);
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
- if(!db){say('Nepodařilo se načíst herní databázi.');return}
+ if(!db){clearTimeout(initStatusTimer);say('Nepodařilo se načíst herní databázi.');return}
 
+ // Public leaderboard RPC does not depend on the profile/auth bootstrap.
+ board().catch(()=>{});
  db.auth.onAuthStateChange((event,session)=>{
   if(session?.user){
    user=session.user;
@@ -581,8 +585,11 @@ async function init(){
  try{
   await ensureAuth();
   if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
-  await loadProfile();await board();say('Připojeno k hernímu serveru.');
+  await loadProfile();
+  clearTimeout(initStatusTimer);
+  say('Připojeno k hernímu serveru.');
  }catch(e){
+  clearTimeout(initStatusTimer);
   const message=friendlyError(e);$('account-status').textContent=message;
   say('Připojení k účtu se nepodařilo: '+message);
  }
