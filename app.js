@@ -424,7 +424,6 @@ async function init(){
  }
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',openPlayMode);
- $('link-email')?.addEventListener('click',linkRecoveryEmail);
  $('restore-account')?.addEventListener('click',restoreAccount);
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
  $('show-registration')?.addEventListener('click',()=>{
