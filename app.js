@@ -76,7 +76,13 @@ async function loadProfile(){
  renderAuthStatus();renderAccount();
 }
 function renderAccount(){
- $('profile-create').classList.toggle('hidden',!!profile||!nicknameStep||!!(user?.email&&!user?.is_anonymous));
+ // A loaded player profile means the player is already inside their account.
+ // Never leave signup/login forms visible beside an authenticated profile.
+ const accountReady=!!profile;
+ $('restore-box')?.classList.toggle('hidden',accountReady||!!(user?.email&&!user?.is_anonymous));
+ $('registration-box')?.classList.toggle('hidden',accountReady||!registrationOpen);
+ $('signed-in-controls')?.classList.toggle('hidden',!accountReady);
+ $('profile-create').classList.toggle('hidden',accountReady||!nicknameStep||!!(user?.email&&!user?.is_anonymous));
  $('profile-home').classList.toggle('hidden',!profile);
  $('play').classList.toggle('hidden',!profile);
  $('start-intro').classList.remove('hidden');
