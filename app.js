@@ -100,11 +100,45 @@ async function restoreAccount(){
 async function board(){
  const el=$('leaderboard');if(!el)return;
  try{
-  const {data,error}=await db.from('leaderboard_public').select('nickname,total_points,quizzes_played').order('total_points',{ascending:false}).limit(10);
+  const {data,error}=await db.from('leaderboard_public').select('nickname,total_points,quizzes_played').order('total_points',{ascending:false}).limit(100);
   if(error)throw error;
-  if(!data?.length){el.className='empty';el.textContent='Zatím tu nikdo nedohrál kvíz. Buď první!';return}
-  el.className='leaderboard';el.innerHTML=data.map((p,n)=>'<p><b>'+(n+1)+'. '+esc(p.nickname)+'</b><strong>'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů</small></p>').join('');
+  const rows=data||[];
+  const podium=$('hall')?.querySelector('.podium');
+  if(podium){
+   const order=[1,0,2];
+   const slots=podium.querySelectorAll('.podium-place');
+   order.forEach((idx,i)=>{
+    const p=rows[idx];const slot=slots[i];
+    if(!slot)return;
+    if(p){slot.innerHTML='<div class="podium-medal">'+(idx===0?'👑':idx===1?'🥈':'🥉')+'</div><strong>'+(idx+1)+'.</strong><span>'+esc(p.nickname)+'</span><b class="podium-score">'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</b>'}
+    else{slot.innerHTML='<div class="podium-medal">'+(idx===0?'👑':idx===1?'🥈':'🥉')+'</div><strong>'+(idx+1)+'.</strong><span>Čeká na hráče</span>'}
+   });
+  }
+  if(!rows.length){el.className='empty';el.textContent='Zatím tu nikdo nedohrál kvíz. Buď první!';return}
+  el.className='leaderboard';el.innerHTML=rows.map((p,n)=>'<p><b>'+(n+1)+'. '+esc(p.nickname)+'</b><strong>'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů</small></p>').join('');
  }catch(e){el.className='empty';el.textContent=friendlyError(e)}
+}
+function setupNavigation(){
+ const nav=[...document.querySelectorAll('.nav-item')];
+ nav.forEach(button=>button.addEventListener('click',()=>{
+  nav.forEach(x=>x.classList.toggle('active',x===button));
+  const target=button.dataset.view==='hall'?'hall':button.dataset.view==='profile'?'profile-box':'home';
+  const node=$(target);
+  if(node){node.scrollIntoView({behavior:'smooth',block:'start'});}
+  if(button.dataset.view==='profile'&&!profile)say('Nejdřív si vytvoř hráčský profil.');
+ }));
+ document.querySelectorAll('.hall-tab').forEach(button=>button.addEventListener('click',()=>{
+  document.querySelectorAll('.hall-tab').forEach(x=>x.classList.toggle('active',x===button));
+  const weekly=button.dataset.board==='week';
+  $('board-title').textContent=weekly?'Týdenní žebříček':'Celkový žebříček';
+  $('board-subtitle').textContent=weekly?'Pondělí až neděle':'Všichni hráči';
+  $('weekly-rule').classList.toggle('hidden',!weekly);
+  $('weekly-note').classList.toggle('hidden',!weekly);
+  if(!weekly){$('weekly-rule').classList.add('hidden');$('weekly-note').classList.add('hidden')}
+  else{$('weekly-rule').classList.remove('hidden');$('weekly-note').classList.remove('hidden')}
+  if(weekly){$('leaderboard').innerHTML='<div class="empty">Týdenní pořadí se připravuje. Kvalifikace bude 12 z 14 denních kvízů.</div>'; }
+  else{board();}
+ }));
 }
 function ensureGame(){
  if(!$('game')){const s=document.createElement('section');s.id='game';s.className='panel quiz hidden';document.querySelector('.shell').insertBefore(s,document.querySelector('.stats'))}
@@ -159,6 +193,7 @@ async function start(){
 }
 async function init(){
  ensureGame();
+ setupNavigation();
  if(!db){say('Nepodařilo se načíst herní databázi.');return}
  try{
   await ensureAuth();
