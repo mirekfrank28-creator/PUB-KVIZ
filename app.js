@@ -75,23 +75,45 @@ async function loadProfile(){
  }
  renderAuthStatus();renderAccount();
 }
+function openAuthModal(view='login'){
+ const modal=$('auth-modal');if(!modal)return;
+ modal.classList.remove('hidden');
+ const hasProfile=!!profile;
+ if(view==='register'&&!hasProfile){
+  registrationOpen=true;nicknameStep=true;playMode='competition';
+  $('restore-box')?.classList.add('hidden');
+  $('profile-create')?.classList.remove('hidden');
+  $('competition-register-fields')?.classList.remove('hidden');
+  $('create-profile').innerHTML='Vytvořit účet a soutěžit <span>→</span>';
+ }else if(view==='nickname'&&!hasProfile){
+  nicknameStep=true;registrationOpen=false;
+  $('restore-box')?.classList.add('hidden');
+  $('profile-create')?.classList.remove('hidden');
+  $('competition-register-fields')?.classList.toggle('hidden',playMode!=='competition');
+ }else{
+  $('profile-create')?.classList.add('hidden');
+  $('restore-box')?.classList.remove('hidden');
+  $('restore-status').textContent='';
+ }
+ setTimeout(()=>$(view==='login'?'restore-email':'nickname')?.focus({preventScroll:true}),80);
+}
+function closeAuthModal(){ $('auth-modal')?.classList.add('hidden'); }
 function renderAccount(){
- // A loaded player profile means the player is already inside their account.
- // Never leave signup/login forms visible beside an authenticated profile.
  const accountReady=!!profile;
  $('restore-box')?.classList.toggle('hidden',accountReady||!!(user?.email&&!user?.is_anonymous));
- $('registration-box')?.classList.toggle('hidden',accountReady||!registrationOpen);
  $('signed-in-controls')?.classList.toggle('hidden',!accountReady);
- $('profile-create').classList.toggle('hidden',accountReady||!nicknameStep||!!(user?.email&&!user?.is_anonymous));
+ $('profile-create')?.classList.toggle('hidden',accountReady||!nicknameStep||!!(user?.email&&!user?.is_anonymous));
  $('profile-home').classList.toggle('hidden',!profile);
  $('play').classList.toggle('hidden',!profile);
  $('start-intro').classList.remove('hidden');
  $('start-intro').innerHTML=profile?'HRÁT DALŠÍ KVÍZ <span>→</span>':'HRÁT KVÍZ <span>→</span>';
  $('account-status').textContent=profile?'Profil je připraven. Tvoje výsledky se ukládají pod tento účet.':'';
+ $('top-auth-open').textContent=profile?'Můj účet':'Přihlásit se';
  if(profile){
   $('profile-name').textContent=profile.nickname;$('profile-avatar').textContent=profile.avatar||'🍺';
   $('nickname').value=profile.nickname;
   loadHistory();
+  closeAuthModal();
  }
 }
 async function createProfile(){
@@ -230,8 +252,7 @@ async function signOutAccount(){
 function showAccountSwitch(){
  registrationOpen=false;
  $('registration-box')?.classList.add('hidden');
- $('restore-box')?.classList.remove('hidden');
- $('restore-box')?.scrollIntoView({behavior:'smooth',block:'center'});
+ openAuthModal('login');
  $('restore-email')?.focus({preventScroll:true});
 }
 let boardSort='points';
@@ -283,14 +304,11 @@ function beginCompetition(){
   nicknameStep=true;
   $('competition-register-fields')?.classList.remove('hidden');
   $('create-profile').innerHTML='Vytvořit účet a soutěžit <span>→</span>';
-  $('profile-create')?.classList.remove('hidden');
-  $('profile-create')?.scrollIntoView({behavior:'smooth',block:'center'});
+  openAuthModal('nickname');
   say('🏆 Vyber si přezdívku a vyplň e-mail s heslem. Po potvrzení e-mailu můžeš soutěžit.');
   setTimeout(()=>$('nickname')?.focus(),300);
  }else{
-  $('profile-home')?.classList.remove('hidden');
-  $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});
-  $('restore-box')?.classList.remove('hidden');
+  openAuthModal('login');
   say('🏆 Na soutěžní režim potřebuješ účet. Přihlas se e-mailem a heslem.');
  }
 }
@@ -368,6 +386,11 @@ function updateQuizCountdowns(){
  }
 }
 function setupNavigation(){
+ $('top-auth-open')?.addEventListener('click',()=>openAuthModal(profile?'login':'login'));
+ $('auth-modal-close')?.addEventListener('click',closeAuthModal);
+ $('auth-modal')?.addEventListener('click',e=>{if(e.target===$('auth-modal'))closeAuthModal()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAuthModal()});
+
  $('start-intro')?.addEventListener('click',openPlayMode);
  $('mode-close')?.addEventListener('click',closePlayMode);
  $('mode-dialog')?.addEventListener('click',e=>{if(e.target===$('mode-dialog'))closePlayMode()});
@@ -381,7 +404,7 @@ function setupNavigation(){
   }else if(button.dataset.view==='profile'){
    nicknameStep=false;renderAccount();
    if(profile){$('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});}
-   else{$('restore-box')?.classList.remove('hidden');$('restore-box')?.scrollIntoView({behavior:'smooth',block:'start'});}
+   else{openAuthModal('login');}
   }else{
    $('home')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
@@ -489,7 +512,7 @@ async function init(){
  }catch(e){
   const message=friendlyError(e);
   $('account-status').textContent=message;
-  $('profile-create')?.classList.remove('hidden');
+  openAuthModal('nickname');
   $('create-profile')?.setAttribute('aria-describedby','account-status');
   say(message);
  }
@@ -500,7 +523,7 @@ async function init(){
   registrationOpen=true;
   $('restore-box')?.classList.add('hidden');
   playMode='competition';
-  beginCompetition();
+  openAuthModal('register');
  });
  $('save-new-password')?.addEventListener('click',saveNewPassword);
  $('sign-out')?.addEventListener('click',signOutAccount);
