@@ -6,7 +6,32 @@
   <meta name="theme-color" content="#111827">
   <meta name="description" content="PUB KVÍZ – rychlý veřejný hospodský kvíz.">
   <title>PUB KVÍZ</title>
-  <link rel="stylesheet" href="style.css?v=71">
+  <script>
+  (() => {
+    const currentBuild = '__BUILD_ID__';
+    const checkForUpdate = async () => {
+      try {
+        const response = await fetch('./version.json?check=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) return;
+        const latest = await response.json();
+        if (latest.version && latest.version !== currentBuild) {
+          const key = 'pubkviz-reloaded-' + latest.version;
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            const url = new URL(location.href);
+            url.searchParams.set('app-update', latest.version);
+            location.replace(url.href);
+          }
+        }
+      } catch (_) {}
+    };
+    window.addEventListener('pageshow', checkForUpdate);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    });
+  })();
+  </script>
+  <link rel="stylesheet" href="style.css?build=__BUILD_ID__">
 </head>
 <body>
   <main class="shell">
@@ -144,7 +169,7 @@
     <footer>Žádná instalace. Žádné googlení. Jen tvoje hlava. <span>© PUB KVÍZ</span></footer>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <script src="app.js?v=71"></script>
+  <script src="config.js?build=__BUILD_ID__"></script>
+  <script src="app.js?build=__BUILD_ID__"></script>
 </body>
 </html>
