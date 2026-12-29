@@ -297,10 +297,12 @@ async function submitAnswer(choice){
  }catch(e){locked=false;$('game').innerHTML='<h2>Odpověď se nepodařilo uložit</h2><p class="hint">'+esc(friendlyError(e))+'</p><button type="button" class="primary" id="retry">Zkusit znovu</button><button type="button" class="secondary" id="quit">Zpět na úvod</button>';$('retry').onclick=loadQuestion;$('quit').onclick=()=>endToHome('Relace byla opuštěna.')}
 }
 async function showResult(){
- stopClock();$('game').innerHTML='<div class="eyebrow">KONEC KVÍZU · TOTÁLNÍ MIX</div><h2>Tvůj výsledek</h2><div class="score">'+score.toLocaleString('cs-CZ')+'</div><p class="result-copy">Správně '+correct+' z 20 otázek.</p><div id="review-loading" class="hint">Načítám podrobné vyhodnocení…</div><div id="review"></div><button type="button" class="primary" id="back">Zpět na profil</button>';
- $('backup-now').onclick=()=>{endToHome('Výsledek je uložen. V profilu můžeš propojit e-mail a zálohovat účet.');document.querySelector('[data-view="profile"]')?.click()};
- $('backup-later').onclick=()=>{$('game').querySelector('.backup-prompt')?.classList.add('hidden')};
- $('back').onclick=()=>{endToHome('Výsledek je uložen v tvé historii.');loadHistory();board()};board();
+ stopClock();$('game').innerHTML='<div class="eyebrow">KONEC KVÍZU · TOTÁLNÍ MIX</div><h2>Tvůj výsledek</h2><div class="score">'+score.toLocaleString('cs-CZ')+'</div><p class="result-copy">Správně '+correct+' z 20 otázek.</p><div id="review-loading" class="hint">Načítám podrobné vyhodnocení…</div><div id="review"></div><button type="button" class="primary" id="back">Zavřít</button>';
+ const backupNow=$('backup-now'),backupLater=$('backup-later');
+ if(backupNow)backupNow.onclick=()=>{endToHome('Výsledek je uložen. V profilu můžeš propojit e-mail a zálohovat účet.');document.querySelector('[data-view="profile"]')?.click()};
+ if(backupLater)backupLater.onclick=()=>{$('game').querySelector('.backup-prompt')?.classList.add('hidden')};
+ $('back').onclick=()=>{endToHome('');$('profile-home')?.classList.remove('hidden');$('hall')?.classList.remove('hidden');if(profile){loadHistory().catch(()=>{});}board().catch(()=>{});$('home')?.scrollIntoView({behavior:'smooth',block:'start'})};
+ board().catch(()=>{});
  try{
   const {data,error}=await db.rpc('pubkviz_review',{p_token:token});if(error)throw error;
   const rows=Array.isArray(data.questions)?data.questions:[];
