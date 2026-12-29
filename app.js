@@ -26,9 +26,12 @@ async function ensureAuth(){
 }
 function renderAuthStatus(){
  const el=$('auth-status');if(!el||!user)return;
- if(user.email&&!user.is_anonymous){el.textContent='Účet je zabezpečený e-mailem: '+user.email;}
+ const linked=!!user.email&&!user.is_anonymous;
+ $('email-link-controls')?.classList.toggle('hidden',linked);
+ $('signed-in-controls')?.classList.toggle('hidden',!linked);
+ if(linked){el.textContent='Přihlášený účet: '+user.email+' · tvůj postup je propojený s e-mailem.';}
  else if(user.email){el.textContent='E-mail čeká na potvrzení. Potvrď odkaz v doručené poště.';}
- else{el.textContent='Účet zatím není propojený s e-mailem. Přidej e-mail, ať nepřijdeš o postup.';}
+ else{el.textContent='Hraješ jako host. Propojením e-mailu zabezpečíš přezdívku i historii.';}
 }
 async function loadProfile(){
  if(!user)return;
@@ -93,12 +96,31 @@ async function linkRecoveryEmail(){
   $('recovery-status').textContent='Odeslali jsme potvrzovací e-mail. Klikni na odkaz v e-mailu. Do potvrzení zůstává účet na tomto zařízení zachovaný.';
  }catch(e){$('recovery-status').textContent=friendlyError(e)}finally{$('link-email').disabled=false}
 }
+async function signOutAccount(){
+ if(!window.confirm('Opravdu se chceš odhlásit? Tvůj profil a výsledky zůstanou uložené a můžeš se kdykoliv vrátit e-mailem.'))return;
+ const button=$('sign-out');if(button)button.disabled=true;
+ try{
+  try{localStorage.removeItem(TOKEN_KEY)}catch{}
+  const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;
+  user=null;profile=null;token=null;
+  await ensureAuth();await loadProfile();
+  $('restore-box')?.classList.add('hidden');
+  $('recovery-status').textContent='Byl/a jsi odhlášen/a. Tvůj původní účet a výsledky zůstávají bezpečně uložené.';
+  say('Odhlášení proběhlo. Nyní hraješ jako nový host.');
+ }catch(e){$('recovery-status').textContent=friendlyError(e)}
+ finally{if(button)button.disabled=false}
+}
+function showAccountSwitch(){
+ $('restore-box')?.classList.remove('hidden');
+ $('restore-box')?.scrollIntoView({behavior:'smooth',block:'center'});
+ $('restore-email')?.focus({preventScroll:true});
+}
 async function restoreAccount(){
  if(profile&&user?.is_anonymous&&!window.confirm('Na tomto zařízení máš nepropojený profil. Přihlášením k jinému účtu se tento profil nepřenese a zůstane oddělený na původním zařízení. Chceš pokračovat?'))return;
  const email=$('restore-email').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('restore-status').textContent='Zadej platnou e-mailovou adresu.';return}
  $('restore-account').disabled=true;
  try{
-  const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.href,shouldCreateUser:false}});
+  const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/',shouldCreateUser:false}});
   if(error)throw error;
   $('restore-status').textContent='Pokud je tento e-mail propojený s účtem, poslali jsme přihlašovací odkaz. Otevři ho na tomto zařízení. Nepotvrzený anonymní profil zůstane oddělený.';
  }catch(e){$('restore-status').textContent=friendlyError(e)}finally{$('restore-account').disabled=false}
@@ -255,6 +277,8 @@ async function init(){
  $('play')?.addEventListener('click',start);
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
  $('restore-account')?.addEventListener('click',restoreAccount);
+ $('sign-out')?.addEventListener('click',signOutAccount);
+ $('switch-account')?.addEventListener('click',showAccountSwitch);
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
  db.auth.onAuthStateChange((event,session)=>{
   if(session?.user){
