@@ -146,18 +146,25 @@ async function linkRecoveryEmail(){
  finally{$('link-email').disabled=false}
 }
 async function restoreAccount(){
- const email=$('restore-email').value.trim().toLowerCase(),password=$('restore-password').value;
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!password){$('restore-status').textContent='Zadej e-mail a heslo.';return}
+ const email=$('restore-email')?.value.trim().toLowerCase()||'';
+ const password=$('restore-password')?.value||'';
+ const status=$('restore-status'),button=$('restore-account');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){if(status)status.textContent='Zadej platný e-mail.';return}
+ if(!password){if(status)status.textContent='Zadej heslo.';return}
+ if(!db){if(status)status.textContent='Databáze není dostupná. Obnov stránku a zkus to znovu.';return}
  nicknameStep=false;$('profile-create')?.classList.add('hidden');
- $('restore-account').disabled=true;$('restore-account').textContent='Přihlašuji…';
+ if(button){button.disabled=true;button.textContent='Přihlašuji…'}
+ if(status)status.textContent='Ověřuji e-mail a heslo…';
  try{
-  const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
-  user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{};await loadProfile();
-  $('restore-box')?.classList.add('hidden');$('registration-box')?.classList.add('hidden');$('profile-create')?.classList.add('hidden');nicknameStep=false;registrationOpen=false;
-  $('restore-status').textContent='';
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{}
+  await loadProfile();
+  $('restore-box')?.classList.add('hidden');$('profile-create')?.classList.add('hidden');nicknameStep=false;registrationOpen=false;
+  if(status)status.textContent='';
   say('Přihlášení proběhlo úspěšně. Vítej zpět!');
- }catch(e){$('restore-status').textContent=friendlyError(e)}
- finally{$('restore-account').disabled=false;$('restore-account').textContent='Přihlásit se'}
+ }catch(e){if(status)status.textContent=friendlyError(e);say(friendlyError(e))}
+ finally{if(button){button.disabled=false;button.textContent='Přihlásit se'}}
 }
 async function requestPasswordReset(){
  const email=$('restore-email').value.trim().toLowerCase();
@@ -408,6 +415,11 @@ async function start(){
  finally{starting=false}
 }
 async function init(){
+ // Bind account actions before any other startup work so a UI error cannot leave them inert.
+ document.addEventListener('click',event=>{
+  const target=event.target?.closest?.('#restore-account');
+  if(target){event.preventDefault();restoreAccount();}
+ });
  ensureGame();
  setupNavigation();
  if(!db){say('Nepodařilo se načíst herní databázi.');return}
@@ -424,7 +436,6 @@ async function init(){
  }
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',openPlayMode);
- $('restore-account')?.addEventListener('click',restoreAccount);
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
  $('show-registration')?.addEventListener('click',()=>{
   registrationOpen=true;
