@@ -388,3 +388,60 @@ begin
   end loop;
 end
 $migration$;
+
+
+-- Period leaderboards: daily, weekly, monthly and yearly (Europe/Prague calendar).
+create or replace function public.pubkviz_leaderboard_period(p_period text)
+returns table (
+  place bigint,
+  nickname text,
+  total_points bigint,
+  quizzes_played bigint
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  with local_clock as (
+    select now() at time zone 'Europe/Prague' as local_now
+  ),
+  bounds as (
+    select
+      case lower(p_period)
+        when 'day' then date_trunc('day', local_now)
+        when 'week' then date_trunc('week', local_now)
+        when 'month' then date_trunc('month', local_now)
+        when 'year' then date_trunc('year', local_now)
+        else null
+      end as start_local,
+      case lower(p_period)
+        when 'day' then date_trunc('day', local_now) + interval '1 day'
+        when 'week' then date_trunc('week', local_now) + interval '1 week'
+        when 'month' then date_trunc('month', local_now) + interval '1 month'
+        when 'year' then date_trunc('year', local_now) + interval '1 year'
+        else null
+      end as end_local
+    from local_clock
+  ),
+  totals as (
+    select p.nickname,
+      coalesce(sum(s.total_points), 0)::bigint as points,
+      count(s.id)::bigint as games
+    from public.player_profiles p
+    cross join bounds b
+    left join public.quiz_sessions s
+      on s.player_id = p.user_id
+      and s.completed_at is not null
+      and s.completed_at >= (b.start_local at time zone 'Europe/Prague')
+      and s.completed_at < (b.end_local at time zone 'Europe/Prague')
+    where b.start_local is not null
+    group by p.user_id, p.nickname
+  )
+  select row_number() over (order by points desc, games desc, nickname asc),
+    nickname, points, games
+  from totals
+  order by points desc, games desc, nickname asc;
+$function$;
+revoke all on function public.pubkviz_leaderboard_period(text) from public;
+grant execute on function public.pubkviz_leaderboard_period(text) to anon, authenticated;
