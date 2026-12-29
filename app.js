@@ -89,7 +89,7 @@ async function linkRecoveryEmail(){
  const email=$('recovery-email').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('recovery-status').textContent='Zadej platnou e-mailovou adresu.';return}
  $('link-email').disabled=true;
  try{
-  const {error}=await db.auth.updateUser({email});if(error)throw error;
+  const {error}=await db.auth.updateUser({email},{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});if(error)throw error;
   $('recovery-status').textContent='Odeslali jsme potvrzovací e-mail. Klikni na odkaz v e-mailu. Do potvrzení zůstává účet na tomto zařízení zachovaný.';
  }catch(e){$('recovery-status').textContent=friendlyError(e)}finally{$('link-email').disabled=false}
 }
