@@ -354,3 +354,37 @@ begin
 end $function$;
 revoke all on function public.pubkviz_history_detail(uuid) from public,anon;
 grant execute on function public.pubkviz_history_detail(uuid) to authenticated;
+
+
+-- Email-only account security hardening (2026-12-29)
+-- Gameplay runs through Supabase anonymous/authenticated sessions, not the public anon API role.
+revoke execute on function public.pubkviz_question(text) from public, anon;
+revoke execute on function public.pubkviz_answer(text, smallint) from public, anon;
+revoke execute on function public.pubkviz_review(text) from public, anon;
+grant execute on function public.pubkviz_question(text) to authenticated;
+grant execute on function public.pubkviz_answer(text, smallint) to authenticated;
+grant execute on function public.pubkviz_review(text) to authenticated;
+
+-- Bind bearer game tokens to the Supabase user that owns the session.
+do $migration$
+declare
+  f record;
+  v_definition text;
+  v_old text := $old$where token_hash=encode(digest(convert_to(coalesce(p_token,''),'UTF8'),'sha256'),'hex')$old$;
+  v_new text := $new$where token_hash=encode(digest(convert_to(coalesce(p_token,''),'UTF8'),'sha256'),'hex')
+    and player_id=auth.uid()$new$;
+begin
+  for f in
+    select p.oid from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and p.proname in ('pubkviz_question','pubkviz_answer','pubkviz_review')
+  loop
+    v_definition := pg_get_functiondef(f.oid);
+    if position(v_old in v_definition)=0 then
+      raise exception 'Expected token lookup not found in function definition';
+    end if;
+    v_definition := replace(v_definition,v_old,v_new);
+    execute v_definition;
+  end loop;
+end
+$migration$;
