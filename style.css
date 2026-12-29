@@ -348,3 +348,20 @@ body.quiz-active footer,
 body.quiz-active .topbar,
 body.quiz-active .main-nav{display:none!important}
 body.quiz-active #game{display:flex!important;position:relative;z-index:9999;min-height:100dvh}
+
+
+/* Play mode chooser */
+.mode-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,18,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.mode-overlay.hidden{display:none!important}
+.mode-card{position:relative;width:min(100%,440px);padding:26px 20px 20px;border:1px solid rgba(255,255,255,.13);border-radius:22px;background:linear-gradient(150deg,#202e42,#121c2c);box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.mode-close{position:absolute;right:14px;top:12px;width:34px;height:34px;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(255,255,255,.06);color:#fff;font-size:23px}
+.mode-card h2{margin:8px 0 4px;font-size:29px}
+.mode-intro{margin:0 0 18px;color:#aab8ca}
+.mode-option{display:flex;align-items:center;gap:13px;width:100%;margin-top:10px;padding:15px 13px;text-align:left;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:#1d2b3f;color:#f6f8fc}
+.mode-option.compete{background:linear-gradient(110deg,#28364b,#332b4b)}
+.mode-emoji{font-size:27px}
+.mode-option b{display:block;font-size:16px}
+.mode-option small{display:block;margin-top:3px;color:#b5c1d1;font-size:12px}
+.mode-arrow{margin-left:auto;font-size:23px;color:var(--lime)}
+.mode-footnote{margin:15px 2px 0;color:#8998ad;font-size:11px;text-align:center}
+@media(max-width:600px){.mode-card{padding:24px 16px 16px}.mode-option{padding:13px 11px}}
