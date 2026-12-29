@@ -581,7 +581,7 @@ async function init(){
  try{
   await ensureAuth();
   if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
-  await loadProfile();board();
+  await loadProfile();await board();say('Připojeno k hernímu serveru.');
  }catch(e){
   const message=friendlyError(e);$('account-status').textContent=message;
   say('Připojení k účtu se nepodařilo: '+message);
