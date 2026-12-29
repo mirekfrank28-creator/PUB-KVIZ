@@ -439,11 +439,9 @@ async function init(){
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
  $('show-registration')?.addEventListener('click',()=>{
   registrationOpen=true;
-  nicknameStep=false;$('profile-create')?.classList.add('hidden');
   $('restore-box')?.classList.add('hidden');
-  $('registration-box')?.classList.remove('hidden');
-  $('registration-box')?.scrollIntoView({behavior:'smooth',block:'start'});
-  $('recovery-email')?.focus({preventScroll:true});
+  playMode='competition';
+  beginCompetition();
  });
  $('save-new-password')?.addEventListener('click',saveNewPassword);
  $('sign-out')?.addEventListener('click',signOutAccount);
