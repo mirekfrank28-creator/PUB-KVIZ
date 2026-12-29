@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="PUB KVÍZ – rychlý veřejný hospodský kvíz.">
+  <title>PUB KVÍZ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><div class="brand-mark">P</div><div><div class="brand">PUB KVÍZ</div><div class="tagline">Hospoda, vědomosti a 5 sekund na odpověď.</div></div><span class="live"><i></i> ONLINE</span></header>
+    <section class="hero" id="home">
+      <div class="eyebrow">DNES SE HRAJE</div>
+      <h1>Víš to.<br><em>Tak to dokaž.</em></h1>
+      <p class="intro">20 otázek. Jen 5 sekund na každou. Dvakrát denně nový kvíz a společný žebříček hráčů.</p>
+      <label for="nickname">Tvoje přezdívka</label>
+      <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Např. Mirek">
+      <button class="primary" id="play">Vstoupit do kvízu <span>→</span></button>
+      <p class="hint" id="status">Připojení k hernímu serveru se ověřuje…</p>
+    </section>
+    <section class="stats">
+      <div><strong>20</strong><span>otázek</span></div><div><strong>05 s</strong><span>na odpověď</span></div><div><strong>2×</strong><span>denně</span></div>
+    </section>
+    <section class="panel"><div class="section-head"><div><div class="eyebrow">SOUTĚŽ</div><h2>Žebříček hráčů</h2></div><span class="muted">Celkově</span></div><div id="leaderboard" class="empty">Žebříček se zobrazí po aktivaci databáze.</div></section>
+    <footer>Žádná instalace. Žádné googlení. Jen tvoje hlava. <span>© PUB KVÍZ</span></footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
