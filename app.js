@@ -29,6 +29,7 @@ function renderAuthStatus(){
  const linked=!!user.email&&!user.is_anonymous;
  $('email-link-controls')?.classList.toggle('hidden',linked);
  $('signed-in-controls')?.classList.toggle('hidden',!linked);
+ $('restore-box')?.classList.toggle('hidden',linked);
  if(linked){el.textContent='Přihlášený účet: '+user.email+' · tvůj postup je propojený s e-mailem.';}
  else if(user.email){el.textContent='E-mail čeká na potvrzení. Potvrď odkaz v doručené poště.';}
  else{el.textContent='Hraješ jako host. Propojením e-mailu zabezpečíš přezdívku i historii.';}
