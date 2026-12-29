@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827">
   <meta name="description" content="PUB KVÍZ – rychlý veřejný hospodský kvíz.">
   <title>PUB KVÍZ</title>
-  <link rel="stylesheet" href="style.css?v=68">
+  <link rel="stylesheet" href="style.css?v=69">
 </head>
 <body>
   <main class="shell">
@@ -109,6 +109,7 @@
         <input id="restore-password" type="password" autocomplete="current-password" placeholder="Heslo">
         <button class="secondary" id="restore-account">Přihlásit se</button>
         <button class="text-button" id="forgot-password">Zapomněl/a jsem heslo</button>
+        <div class="register-prompt"><span>Nemáš ještě účet?</span> <button type="button" class="text-button" id="show-registration">Zaregistruj se</button></div>
         <p class="hint" id="restore-status"></p>
       </div>
       <button class="primary hidden" id="play">Spustit můj kvíz <span>→</span></button>
@@ -144,6 +145,6 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=68"></script>
+  <script src="app.js?v=69"></script>
 </body>
 </html>
