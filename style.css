@@ -454,3 +454,12 @@ body.quiz-active .auth-modal{display:none!important}
 .public-game-row b,.public-game-row small{display:block}
 .public-game-row strong{white-space:nowrap;color:var(--lime)}
 @media(max-width:420px){.profile-fields,.public-player-fields{grid-template-columns:1fr 1fr}.avatar-picker{grid-template-columns:repeat(6,minmax(0,1fr))}.avatar-picker button{font-size:22px}.public-player-card{padding:16px}}
+
+
+/* Completed quiz review: allow full-page scrolling and keep exit action reachable */
+body.quiz-result-active{min-height:100dvh;overflow-y:auto;overscroll-behavior-y:auto}
+body.quiz-result-active .shell{display:block;min-height:100dvh;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+body.quiz-result-active .topbar,body.quiz-result-active .main-nav,body.quiz-result-active .stats,body.quiz-result-active footer{display:none!important}
+body.quiz-result-active #home{display:none!important}
+body.quiz-result-active #game.result-screen{display:block;width:100%;max-width:760px;min-height:0;margin:0 auto;padding:18px 0 110px;overflow:visible;flex:none}
+body.quiz-result-active #game #back{position:fixed;z-index:100;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100% - 32px));max-width:420px;box-shadow:0 8px 30px #0009}
