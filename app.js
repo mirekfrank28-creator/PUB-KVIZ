@@ -325,10 +325,12 @@ function closePlayMode(){$('mode-dialog')?.classList.add('hidden')}
 function beginFlow(){
  playMode='fun';closePlayMode();
  if(profile){start();return}
- nicknameStep=true;$('profile-create').classList.remove('hidden');
- $('profile-create').scrollIntoView({behavior:'smooth',block:'center'});
+ nicknameStep=true;
+ $('competition-register-fields')?.classList.add('hidden');
+ $('create-profile').innerHTML='Pokračovat ke kvízu <span>→</span>';
+ openAuthModal('nickname');
  say('Zvol si přezdívku a můžeš rovnou hrát bez registrace.');
- setTimeout(()=>$('nickname')?.focus(),350);
+ setTimeout(()=>$('nickname')?.focus({preventScroll:true}),180);
 }
 function beginCompetition(){
  closePlayMode();playMode='competition';
@@ -548,9 +550,9 @@ async function init(){
  }catch(e){
   const message=friendlyError(e);
   $('account-status').textContent=message;
-  openAuthModal('nickname');
-  $('create-profile')?.setAttribute('aria-describedby','account-status');
-  say(message);
+  // Do not interrupt a visitor with an account dialog on page load.
+  // Guest nickname setup is opened only after they choose "Hrát pro zábavu".
+  say('Připojení k účtu se nepodařilo. Zkus zvolit Hrát pro zábavu, případně obnov stránku.');
  }
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',openPlayMode);
