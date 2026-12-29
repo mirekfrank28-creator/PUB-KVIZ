@@ -83,7 +83,7 @@ input{font-size:16px;appearance:none;-webkit-appearance:none}
 .nav-item span{font-size:16px}
 .nav-item.active{background:var(--lime);border-color:var(--lime);color:#111827}
 .quiz-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:620px;margin:0 auto 22px;text-align:left}
-.quiz-choice{position:relative;overflow:hidden;padding:16px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#26364a,#172233)}
+.quiz-choice{cursor:pointer;position:relative;overflow:hidden;padding:16px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#26364a,#172233)}
 .special-choice{background:linear-gradient(145deg,#382c50,#211d35)}
 .choice-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .choice-icon{font-size:25px}
