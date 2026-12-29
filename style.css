@@ -337,3 +337,14 @@ body.quiz-active .hall-panel,
 body.quiz-active .stats,
 body.quiz-active footer{display:none!important}
 body.quiz-active #game{position:relative;z-index:10;background:var(--panel)}
+
+
+/* Final guard: only the game panel may remain visible during countdown and play */
+body.quiz-active #hall,
+body.quiz-active #profile-home,
+body.quiz-active #home,
+body.quiz-active .stats,
+body.quiz-active footer,
+body.quiz-active .topbar,
+body.quiz-active .main-nav{display:none!important}
+body.quiz-active #game{display:flex!important;position:relative;z-index:9999;min-height:100dvh}
