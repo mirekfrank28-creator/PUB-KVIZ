@@ -186,6 +186,54 @@ function beginFlow(){
  say('Krok 1: zvol si přezdívku. Pak se rovnou spustí kvíz.');
  setTimeout(()=>$('nickname')?.focus(),350);
 }
+function pragueParts(date){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
+ const out={};parts.forEach(p=>{if(p.type!=='literal')out[p.type]=Number(p.value)});return out;
+}
+function pragueLocalToUtc(y,m,d,hour){
+ const guess=Date.UTC(y,m-1,d,hour,0,0);
+ const parts=pragueParts(new Date(guess));
+ const represented=Date.UTC(parts.year,parts.month-1,parts.day,parts.hour,parts.minute,parts.second);
+ return new Date(guess-(represented-guess));
+}
+function nextDailySlots(now){
+ const p=pragueParts(now),todayMid=pragueLocalToUtc(p.year,p.month,p.day,0);
+ const todayNoon=pragueLocalToUtc(p.year,p.month,p.day,12);
+ const tomorrow=new Date(Date.UTC(p.year,p.month-1,p.day+1));
+ const tomorrowMid=pragueLocalToUtc(tomorrow.getUTCFullYear(),tomorrow.getUTCMonth()+1,tomorrow.getUTCDate(),0);
+ const tomorrowNoon=pragueLocalToUtc(tomorrow.getUTCFullYear(),tomorrow.getUTCMonth()+1,tomorrow.getUTCDate(),12);
+ if(now>=todayNoon)return {currentStart:todayNoon,currentEnd:tomorrowMid,nextStart:tomorrowMid,nextEnd:tomorrowNoon,currentName:'Denní kvíz',nextName:'Noční kvíz'};
+ return {currentStart:todayMid,currentEnd:todayNoon,nextStart:todayNoon,nextEnd:tomorrowMid,currentName:'Noční kvíz',nextName:'Denní kvíz'};
+}
+function formatCountdown(ms){
+ const total=Math.max(0,Math.floor(ms/1000)),days=Math.floor(total/86400),hours=Math.floor(total%86400/3600),minutes=Math.floor(total%3600/60),seconds=total%60;
+ const pad=n=>String(n).padStart(2,'0');
+ return (days?days+' d ':'')+pad(hours)+':'+pad(minutes)+':'+pad(seconds);
+}
+function updateQuizCountdowns(){
+ const now=new Date(),slots=nextDailySlots(now);
+ $('current-title').textContent=slots.currentName;
+ $('next-title').textContent=slots.nextName;
+ $('current-description').textContent='Tvůj vlastní náhodný mix 20 otázek.';
+ $('next-description').textContent='Otevře se pro všechny hráče v českém čase.';
+ $('current-countdown').textContent=formatCountdown(slots.currentEnd-now);
+ $('next-countdown').textContent=formatCountdown(slots.nextStart-now);
+ const specialStart=pragueLocalToUtc(2027,1,17,12),specialEnd=pragueLocalToUtc(2027,1,18,0);
+ const specialLive=now>=specialStart&&now<specialEnd;
+ if(now<specialStart){
+  $('special-count-label').textContent='Začne za';
+  $('special-countdown').textContent=formatCountdown(specialStart-now);
+  $('special-state').textContent='Brzy startuje';
+ }else if(specialLive){
+  $('special-count-label').textContent='Skončí za';
+  $('special-countdown').textContent=formatCountdown(specialEnd-now);
+  $('special-state').textContent='Právě probíhá';
+ }else{
+  $('special-count-label').textContent='Speciál skončil';
+  $('special-countdown').textContent='00:00:00';
+  $('special-state').textContent='Ukončeno';
+ }
+}
 function setupNavigation(){
  $('start-intro')?.addEventListener('click',beginFlow);
  const nav=[...document.querySelectorAll('.nav-item')];
@@ -200,16 +248,9 @@ function setupNavigation(){
    $('home')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
  }));
- const daily=$('home')?.querySelector('.daily-choice');
- if(daily){
-  daily.setAttribute('role','button');daily.setAttribute('tabindex','0');
-  daily.setAttribute('aria-label','Spustit denní kvíz');
-  const launch=()=>{
-   beginFlow();
-  };
-  daily.addEventListener('click',launch);
-  daily.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();launch();}});
- }
+ $('current-play')?.addEventListener('click',e=>{e.stopPropagation();beginFlow()});
+ updateQuizCountdowns();
+ setInterval(updateQuizCountdowns,1000);
  document.querySelectorAll('.hall-tab').forEach(button=>button.addEventListener('click',()=>{
   document.querySelectorAll('.hall-tab').forEach(x=>x.classList.toggle('active',x===button));
   const weekly=button.dataset.board==='week';
