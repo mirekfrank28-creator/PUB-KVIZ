@@ -391,3 +391,8 @@ body.quiz-active #game{display:flex!important;position:relative;z-index:9999;min
 @media(max-width:480px){.hall-tabs{gap:3px;padding:4px}.hall-tab{font-size:10px;padding:0 2px;min-height:38px}}
 
 .board-reset-countdown{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 4px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:#111b2a;color:var(--muted);font-size:11px}.board-reset-countdown strong{font-variant-numeric:tabular-nums;color:var(--lime);font-size:15px;white-space:nowrap;font-weight:900}
+
+.board-sort{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:7px;margin:12px 0 4px}
+.board-sort-btn{min-width:0;padding:10px 7px;border:1px solid var(--line);border-radius:10px;background:#111b2a;color:var(--muted);font:700 11px/1.25 inherit;cursor:pointer}
+.board-sort-btn.active{background:var(--lime);border-color:var(--lime);color:#111827}
+@media(max-width:390px){.board-sort{grid-template-columns:1fr}.board-sort-btn{padding:9px}}
