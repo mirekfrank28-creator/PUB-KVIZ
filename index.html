@@ -35,12 +35,42 @@
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><div class="brand-mark">P</div><div><div class="brand">PUB KVÍZ</div><div class="tagline">Hospoda, vědomosti a 5 sekund na odpověď.</div></div><span class="live"><i></i> ONLINE</span></header>
+    <header class="topbar"><div class="brand-mark">P</div><div><div class="brand">PUB KVÍZ</div><div class="tagline">Hospoda, vědomosti a 5 sekund na odpověď.</div></div><span class="live"><i></i> ONLINE</span><button type="button" class="top-auth-btn" id="top-auth-open">Přihlásit se</button></header>
     <nav class="main-nav" aria-label="Hlavní menu">
       <button class="nav-item active" data-view="quizzes"><span>🎯</span> Kvízy</button>
       <button class="nav-item" data-view="profile"><span>👤</span> Profil</button>
       <button class="nav-item" data-view="hall"><span>🏆</span> Síň slávy</button>
     </nav>
+    <div class="auth-modal hidden" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="auth-modal-card">
+        <button type="button" class="auth-modal-close" id="auth-modal-close" aria-label="Zavřít">×</button>
+        <div class="auth-modal-heading" id="auth-modal-title">Tvůj účet</div>
+        <div id="profile-create" class="account-box hidden">
+        <div class="eyebrow">KROK 1</div>
+        <h3>Jak ti máme říkat?</h3>
+        <p class="hint">Vyber si přezdívku, pod kterou tě ostatní uvidí v žebříčku.</p>
+        <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Tvoje přezdívka">
+        <div id="competition-register-fields" class="hidden">
+          <p class="hint">Pro soutěžní účet doplň ještě e-mail a heslo.</p>
+          <input id="competition-email" type="email" autocomplete="email" placeholder="E-mail">
+          <input id="competition-password" type="password" autocomplete="new-password" placeholder="Heslo (min. 8 znaků)">
+          <input id="competition-password-confirm" type="password" autocomplete="new-password" placeholder="Potvrď heslo">
+          <p class="hint" id="competition-register-status"></p>
+        </div>
+        <button class="primary" id="create-profile">Pokračovat ke kvízu <span>→</span></button>
+      </div>
+        <div id="restore-box" class="account-box">
+        <h3>Přihlášení do účtu</h3>
+        <p class="hint">Přihlas se e-mailem a heslem. Načte se tvoje přezdívka i herní historie.</p>
+        <input id="restore-email" type="email" autocomplete="username" placeholder="E-mail">
+        <input id="restore-password" type="password" autocomplete="current-password" placeholder="Heslo">
+        <button class="secondary" id="restore-account">Přihlásit se</button>
+        <button class="text-button" id="forgot-password">Zapomněl/a jsem heslo</button>
+        <div class="register-prompt"><span>Nemáš ještě účet?</span> <button type="button" class="text-button" id="show-registration">Zaregistruj se</button></div>
+        <p class="hint" id="restore-status"></p>
+      </div>
+      </div>
+    </div>
     <section class="hero" id="home">
       <div class="eyebrow">TOTÁLNÍ MIX</div>
       <h1>Víš to.<br><em>Tak to dokaž.</em></h1>
@@ -87,20 +117,6 @@
         </div>
       </div>
       <div id="account-status" class="hint"></div>
-      <div id="profile-create" class="account-box hidden">
-        <div class="eyebrow">KROK 1</div>
-        <h3>Jak ti máme říkat?</h3>
-        <p class="hint">Vyber si přezdívku, pod kterou tě ostatní uvidí v žebříčku.</p>
-        <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Tvoje přezdívka">
-        <div id="competition-register-fields" class="hidden">
-          <p class="hint">Pro soutěžní účet doplň ještě e-mail a heslo.</p>
-          <input id="competition-email" type="email" autocomplete="email" placeholder="E-mail">
-          <input id="competition-password" type="password" autocomplete="new-password" placeholder="Heslo (min. 8 znaků)">
-          <input id="competition-password-confirm" type="password" autocomplete="new-password" placeholder="Potvrď heslo">
-          <p class="hint" id="competition-register-status"></p>
-        </div>
-        <button class="primary" id="create-profile">Pokračovat ke kvízu <span>→</span></button>
-      </div>
       <div id="profile-home" class="profile-box hidden">
         <div class="profile-head"><div class="avatar" id="profile-avatar">🍺</div><div><strong id="profile-name"></strong><small>Tvůj hráčský profil</small></div></div>
         <div class="profile-stats" id="profile-stats"></div>
@@ -111,16 +127,6 @@
           <button class="secondary" id="sign-out">Odhlásit se</button>
           <button class="text-button" id="switch-account">Přihlásit se k jinému účtu</button>
         </div>      </div>
-      <div id="restore-box" class="account-box">
-        <h3>Přihlášení do účtu</h3>
-        <p class="hint">Přihlas se e-mailem a heslem. Načte se tvoje přezdívka i herní historie.</p>
-        <input id="restore-email" type="email" autocomplete="username" placeholder="E-mail">
-        <input id="restore-password" type="password" autocomplete="current-password" placeholder="Heslo">
-        <button class="secondary" id="restore-account">Přihlásit se</button>
-        <button class="text-button" id="forgot-password">Zapomněl/a jsem heslo</button>
-        <div class="register-prompt"><span>Nemáš ještě účet?</span> <button type="button" class="text-button" id="show-registration">Zaregistruj se</button></div>
-        <p class="hint" id="restore-status"></p>
-      </div>
       <button class="primary hidden" id="play">Spustit můj kvíz <span>→</span></button>
       <p class="hint" id="status">Připojení k hernímu serveru se ověřuje…</p>
     </section>
