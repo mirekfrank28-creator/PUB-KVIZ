@@ -1,0 +1,1 @@
+window.PUBKVIZ_CONFIG = { supabaseUrl: "https://bzzdimfxddkstoqkzcps.supabase.co", supabasePublishableKey: "sb_publishable_EXTnsHzIEdYuO8Ssm2LXwg_fqJpKkBn" };
