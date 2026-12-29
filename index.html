@@ -50,6 +50,17 @@
       </div>
       <button class="primary start-cta" id="start-intro">HRÁT KVÍZ <span>→</span></button>
       <p class="hint start-note">Bez registrace a bez e-mailu. Přezdívku zadáš až při prvním hraní.</p>
+      <div class="mode-overlay hidden" id="mode-dialog" role="dialog" aria-modal="true" aria-labelledby="mode-title">
+        <div class="mode-card">
+          <button type="button" class="mode-close" id="mode-close" aria-label="Zavřít">×</button>
+          <div class="eyebrow">JAK SI CHCEŠ ZAHRÁT?</div>
+          <h2 id="mode-title">Vyber si režim</h2>
+          <p class="mode-intro">Dneska jen pohoda, nebo jdeš po vítězství?</p>
+          <button type="button" class="mode-option fun" id="play-fun"><span class="mode-emoji">🍻</span><span><b>Hrát pro zábavu</b><small>Bez registrace. Jen ty a 20 otázek.</small></span><span class="mode-arrow">→</span></button>
+          <button type="button" class="mode-option compete" id="play-compete"><span class="mode-emoji">🏆</span><span><b>Soutěžit</b><small>Přihlas se a bojuj o místo v žebříčku.</small></span><span class="mode-arrow">→</span></button>
+          <p class="mode-footnote">Zábavný režim je bez registrace. Soutěžní výsledek vyžaduje účet.</p>
+        </div>
+      </div>
       <div id="account-status" class="hint"></div>
       <div id="profile-create" class="account-box hidden">
         <div class="eyebrow">KROK 1</div>
