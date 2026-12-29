@@ -15,9 +15,33 @@
       <div class="eyebrow">TOTÁLNÍ MIX</div>
       <h1>Víš to.<br><em>Tak to dokaž.</em></h1>
       <p class="intro">20 náhodně namíchaných otázek ze všech témat. Každý hráč dostane vlastní mix. Jen 5 sekund na každou. Hraj o místo ve společném žebříčku.</p>
-      <label for="nickname">Tvoje přezdívka</label>
-      <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Např. Mirek">
-      <button class="primary" id="play">Vstoupit do kvízu <span>→</span></button>
+      <div id="account-status" class="hint">Připravuji hráčský účet…</div>
+      <div id="profile-create" class="account-box hidden">
+        <label for="nickname">Zvol si přezdívku</label>
+        <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Např. Hosp 반odař">
+        <button class="primary" id="create-profile">Vytvořit můj profil <span>→</span></button>
+      </div>
+      <div id="profile-home" class="profile-box hidden">
+        <div class="profile-head"><div class="avatar" id="profile-avatar">🍺</div><div><strong id="profile-name"></strong><small>Tvůj hráčský profil</small></div></div>
+        <div class="profile-stats" id="profile-stats"></div>
+        <div class="section-head"><h3>Moje historie</h3><span class="muted">Posledních 50 her</span></div>
+        <div id="my-history" class="history-list"></div>
+        <div class="account-box">
+          <h3>Záloha a přenos profilu</h3>
+          <p class="hint">Přidej soukromý e-mail. Na jiném telefonu si přes něj obnovíš stejný profil i historii.</p>
+          <input id="recovery-email" type="email" autocomplete="email" placeholder="Tvůj e-mail">
+          <button class="secondary" id="link-email">Zabezpečit můj účet</button>
+          <p class="hint" id="recovery-status"></p>
+        </div>
+      </div>
+      <div id="restore-box" class="account-box">
+        <h3>Máš už svůj profil?</h3>
+        <p class="hint">Na novém zařízení si můžeš poslat přihlašovací odkaz na e-mail propojený s účtem.</p>
+        <input id="restore-email" type="email" autocomplete="email" placeholder="E-mail účtu">
+        <button class="secondary" id="restore-account">Obnovit můj profil</button>
+        <p class="hint" id="restore-status"></p>
+      </div>
+      <button class="primary hidden" id="play">Spustit můj kvíz <span>→</span></button>
       <p class="hint" id="status">Připojení k hernímu serveru se ověřuje…</p>
     </section>
     <section class="stats">
