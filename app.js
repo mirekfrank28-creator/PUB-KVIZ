@@ -62,7 +62,7 @@ function renderAuthStatus(){
 }
 async function loadProfile(){
  if(!user)return;
- const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,created_at').eq('user_id',user.id).maybeSingle();
+ const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,age,city,education,occupation,created_at').eq('user_id',user.id).maybeSingle();
  if(error)throw error;
  profile=data||null;
  if(!profile&&user.email&&user.user_metadata?.nickname){
@@ -112,6 +112,11 @@ function renderAccount(){
  if(profile){
   $('profile-name').textContent=profile.nickname;$('profile-avatar').textContent=profile.avatar||'🍺';
   $('nickname').value=profile.nickname;
+  $('profile-age').value=profile.age??'';
+  $('profile-city').value=profile.city||'';
+  $('profile-education').value=profile.education||'';
+  $('profile-occupation').value=profile.occupation||'';
+  document.querySelectorAll('#avatar-picker button').forEach(b=>b.classList.toggle('selected',b.dataset.avatar===(profile.avatar||'🍺')));
   loadHistory();
   closeAuthModal();
  }
@@ -161,8 +166,9 @@ async function loadHistory(){
  const {data,error}=await db.from('quiz_sessions').select('id,created_at,completed_at,total_points,correct_count').eq('player_id',user.id).not('completed_at','is',null).order('completed_at',{ascending:false}).limit(50);
  if(error){el.textContent=friendlyError(error);return}
  const rows=data||[];
- const total=rows.length,points=rows.reduce((n,r)=>n+Number(r.total_points),0),best=rows.reduce((n,r)=>Math.max(n,Number(r.total_points)),0);
- $('profile-stats').innerHTML='<div><b>'+total+'</b><small>odehraných kvízů</small></div><div><b>'+points.toLocaleString('cs-CZ')+'</b><small>celkem bodů</small></div><div><b>'+best.toLocaleString('cs-CZ')+'</b><small>osobní rekord</small></div>';
+ const {data:pub,error:pubError}=await db.rpc('pubkviz_public_profile_by_nickname',{p_nickname:profile.nickname});
+ if(pubError)throw pubError;
+ $('profile-stats').innerHTML='<div><b>'+Number(pub?.games_played||0)+'</b><small>odehraných kvízů</small></div><div><b>'+Number(pub?.best_score||0).toLocaleString('cs-CZ')+'</b><small>nejvíce bodů v kvízu</small></div><div><b>'+(pub?.best_place?Number(pub.best_place)+'.':'—')+'</b><small>nejlepší umístění</small></div>';
  if(!rows.length){el.innerHTML='<p class="hint">Zatím nemáš dokončený žádný kvíz.</p>';return}
  el.innerHTML=rows.map((r,i)=>'<button class="history-row" data-id="'+r.id+'"><span><b>'+new Date(r.completed_at).toLocaleDateString('cs-CZ')+'</b><small>'+new Date(r.completed_at).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+' · '+r.correct_count+'/20 správně</small></span><strong>'+Number(r.total_points).toLocaleString('cs-CZ')+' b.</strong></button>').join('');
  el.querySelectorAll('.history-row').forEach(b=>b.addEventListener('click',()=>showPastResult(b.dataset.id)));
@@ -282,10 +288,37 @@ async function board(period='day',sort=boardSort){
   }
   if(!rows.length){el.className='empty';el.textContent='V tomto období zatím nikdo nedokončil kvíz. Buď první!';return}
   el.className='leaderboard';
-  el.innerHTML=rows.map(p=>'<p><b>'+Number(p.place)+'. '+esc(p.nickname)+'</b><strong>'+score(p)+'</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů · průměr '+Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz</small></p>').join('');
+  el.innerHTML=rows.map(p=>'<p><b>'+Number(p.place)+'. <button type="button" class="player-link" data-player="'+esc(p.nickname)+'">'+esc(p.nickname)+'</button></b><strong>'+score(p)+'</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů · průměr '+Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz</small></p>').join('');
+  el.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));
  }catch(e){el.className='empty';el.textContent=friendlyError(e)}
 }
 
+let selectedProfileAvatar='🍺';
+async function savePublicProfile(){
+ if(!profile||!user)return;
+ const ageRaw=$('profile-age').value.trim(),age=ageRaw?Number(ageRaw):null;
+ if(age!==null&&(!Number.isInteger(age)||age<13||age>120)){$('profile-save-status').textContent='Věk musí být 13 až 120, nebo prázdný.';return}
+ const payload={avatar:selectedProfileAvatar,age,city:$('profile-city').value.trim()||null,education:$('profile-education').value.trim()||null,occupation:$('profile-occupation').value.trim()||null};
+ const button=$('save-public-profile');button.disabled=true;$('profile-save-status').textContent='Ukládám…';
+ try{
+  const {data,error}=await db.from('player_profiles').update(payload).eq('user_id',user.id).select('user_id,nickname,avatar,age,city,education,occupation,created_at').single();
+  if(error)throw error;profile=data;$('profile-avatar').textContent=profile.avatar||'🍺';$('profile-save-status').textContent='Veřejný profil uložen.';
+  await loadHistory();
+ }catch(e){$('profile-save-status').textContent=friendlyError(e)}
+ finally{button.disabled=false}
+}
+async function openPublicProfile(nickname){
+ let overlay=$('public-player-modal');
+ if(!overlay){overlay=document.createElement('div');overlay.id='public-player-modal';overlay.className='public-player-modal hidden';overlay.innerHTML='<div class="public-player-card" role="dialog" aria-modal="true" aria-label="Veřejný profil"><button type="button" class="public-player-close" aria-label="Zavřít">×</button><div id="public-player-content"></div></div>';document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.add('hidden')});overlay.querySelector('.public-player-close').onclick=()=>overlay.classList.add('hidden')}
+ overlay.classList.remove('hidden');$('public-player-content').innerHTML='<p class="hint">Načítám veřejný profil…</p>';
+ try{
+  const {data,error}=await db.rpc('pubkviz_public_profile_by_nickname',{p_nickname:nickname});if(error)throw error;
+  if(!data){$('public-player-content').textContent='Profil nebyl nalezen.';return}
+  const fields=[['Věk',data.age],['Město',data.city],['Vzdělání',data.education],['Povolání',data.occupation]].filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=='');
+  const games=data.games||[];
+  $('public-player-content').innerHTML='<div class="public-player-head"><span class="public-player-avatar">'+esc(data.avatar||'🍺')+'</span><div><h2>'+esc(data.nickname)+'</h2><small>Veřejný hráčský profil</small></div></div>'+(fields.length?'<div class="public-player-fields">'+fields.map(x=>'<span><small>'+x[0]+'</small><b>'+esc(x[1])+'</b></span>').join('')+'</div>':'<p class="hint">Hráč zatím nevyplnil žádné další údaje.</p>')+'<div class="profile-stats"><div><b>'+Number(data.games_played||0)+'</b><small>odehraných kvízů</small></div><div><b>'+Number(data.best_score||0).toLocaleString('cs-CZ')+'</b><small>nejvíce bodů v kvízu</small></div><div><b>'+(data.best_place?Number(data.best_place)+'.':'—')+'</b><small>nejlepší umístění</small></div></div><h3>Odehrané hry</h3><div class="public-games">'+(games.length?games.map(g=>'<div class="public-game-row"><span><b>'+new Date(g.completed_at).toLocaleDateString('cs-CZ')+'</b><small>'+g.correct_count+'/20 správně · '+(g.place?g.place+'. místo':'')+'</small></span><strong>'+Number(g.total_points).toLocaleString('cs-CZ')+' b.</strong></div>').join(''):'<p class="hint">Zatím žádné dokončené hry.</p>')+'</div>';
+ }catch(e){$('public-player-content').textContent=friendlyError(e)}
+}
 function openPlayMode(){$('mode-dialog')?.classList.remove('hidden')}
 function closePlayMode(){$('mode-dialog')?.classList.add('hidden')}
 function beginFlow(){
@@ -410,6 +443,8 @@ function setupNavigation(){
   }
  }));
  $('current-play')?.addEventListener('click',e=>{e.stopPropagation();openPlayMode()});
+ $('avatar-picker')?.addEventListener('click',e=>{const b=e.target.closest('button[data-avatar]');if(!b)return;selectedProfileAvatar=b.dataset.avatar;document.querySelectorAll('#avatar-picker button').forEach(x=>x.classList.toggle('selected',x===b));$('profile-avatar').textContent=selectedProfileAvatar});
+ $('save-public-profile')?.addEventListener('click',savePublicProfile);
  updateQuizCountdowns();
  setInterval(updateQuizCountdowns,1000);
  updateBoardCountdown();setInterval(updateBoardCountdown,1000);
