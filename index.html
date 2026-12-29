@@ -54,8 +54,14 @@
           <p class="hint">Propoj svůj profil ověřeným e-mailem. Na jiném telefonu se stejnou adresou obnovíš přezdívku, body i historii.</p>
           <p class="hint" id="auth-status"></p>
           <div id="email-link-controls">
-            <input id="recovery-email" type="email" autocomplete="email" placeholder="Tvůj e-mail">
-            <button class="secondary" id="link-email">Propojit e-mail</button>
+            <input id="recovery-email" type="email" autocomplete="email" placeholder="E-mail">
+            <input id="account-password" type="password" autocomplete="new-password" placeholder="Vytvoř heslo (min. 8 znaků)">
+            <input id="account-password-confirm" type="password" autocomplete="new-password" placeholder="Potvrď heslo">
+            <button class="secondary" id="link-email">Vytvořit účet / nastavit heslo</button>
+          </div>
+          <div id="password-recovery" class="hidden">
+            <input id="new-password" type="password" autocomplete="new-password" placeholder="Nové heslo (min. 8 znaků)">
+            <button class="secondary" id="save-new-password">Uložit nové heslo</button>
           </div>
           <div id="signed-in-controls" class="hidden">
             <button class="secondary" id="sign-out">Odhlásit se</button>
@@ -65,10 +71,12 @@
         </div>
       </div>
       <div id="restore-box" class="account-box hidden">
-        <h3>Máš už svůj profil?</h3>
-        <p class="hint">Zadej e-mail, který už máš propojený s PUB KVÍZEM. Po ověření se načte tvůj původní profil a historie.</p>
-        <input id="restore-email" type="email" autocomplete="email" placeholder="E-mail účtu">
-        <button class="secondary" id="restore-account">Poslat přihlašovací odkaz</button>
+        <h3>Přihlášení do účtu</h3>
+        <p class="hint">Přihlas se e-mailem a heslem. Načte se tvoje přezdívka i herní historie.</p>
+        <input id="restore-email" type="email" autocomplete="username" placeholder="E-mail">
+        <input id="restore-password" type="password" autocomplete="current-password" placeholder="Heslo">
+        <button class="secondary" id="restore-account">Přihlásit se</button>
+        <button class="text-button" id="forgot-password">Zapomněl/a jsem heslo</button>
         <p class="hint" id="restore-status"></p>
       </div>
       <button class="primary hidden" id="play">Spustit můj kvíz <span>→</span></button>
