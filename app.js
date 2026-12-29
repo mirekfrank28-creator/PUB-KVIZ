@@ -80,13 +80,27 @@ async function linkRecoveryEmail(){
   $('recovery-status').textContent='Odeslali jsme potvrzovací e-mail. Potvrď adresu, aby šel účet obnovit na jiném zařízení.';
  }catch(e){$('recovery-status').textContent=friendlyError(e)}finally{$('link-email').disabled=false}
 }
+async function linkGoogle(){
+ $('link-google').disabled=true;
+ try{
+  const {error}=await db.auth.linkIdentity({provider:'google',options:{redirectTo:location.href,queryParams:{prompt:'select_account'}}});
+  if(error)throw error;
+ }catch(e){$('google-link-status').textContent=friendlyError(e);$('link-google').disabled=false}
+}
+async function restoreGoogle(){
+ $('restore-google').disabled=true;
+ try{
+  const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href,queryParams:{prompt:'select_account'}}});
+  if(error)throw error;
+ }catch(e){$('restore-google-status').textContent=friendlyError(e);$('restore-google').disabled=false}
+}
 async function restoreAccount(){
  const email=$('restore-email').value.trim();if(!email){$('restore-status').textContent='Zadej e-mail svého profilu.';return}
  $('restore-account').disabled=true;
  try{
   const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.href,shouldCreateUser:false}});
   if(error)throw error;
-  $('restore-status').textContent='Přihlašovací odkaz je na cestě. Otevři ho na tomto zařízení.';
+  $('restore-status').textContent='Přihlašovací odkaz je na cestě. Otevři ho na tomto zařízení. Původní anonymní profil se tímto zařízením nepřepíše.';
  }catch(e){$('restore-status').textContent=friendlyError(e)}finally{$('restore-account').disabled=false}
 }
 async function board(){
@@ -158,7 +172,9 @@ async function init(){
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',start);
  $('link-email')?.addEventListener('click',linkRecoveryEmail);
+ $('link-google')?.addEventListener('click',linkGoogle);
  $('restore-account')?.addEventListener('click',restoreAccount);
+ $('restore-google')?.addEventListener('click',restoreGoogle);
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
  db.auth.onAuthStateChange(async(event,session)=>{
   if(session?.user && (!user||session.user.id!==user.id)){user=session.user;try{await loadProfile();await board()}catch(e){say(friendlyError(e))}}
