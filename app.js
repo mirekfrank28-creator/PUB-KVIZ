@@ -14,7 +14,10 @@ function friendlyError(error){
  const m=String(error?.message||error||'Neznámá chyba');
  if(/anonymous.*disabled|anonymous sign-ins are disabled/i.test(m))return 'Anonymní přihlášení zatím není v Supabase povolené. Je potřeba ho zapnout v nastavení Authentication.';
  if(/fetch|network|load failed|failed to fetch/i.test(m))return 'Nepodařilo se spojit se serverem. Zkontroluj internet a zkus to znovu.';
- if(/email_exists|already registered|already been registered/i.test(m))return 'Tento e-mail už je propojený s jiným účtem. Použij obnovu účtu; původní profil nepřepisujeme.';
+ if(/email_exists|already registered|already been registered|user already exists/i.test(m))return 'Účet s tímto e-mailem už existuje. Přihlas se, nebo použij „Zapomněl/a jsem heslo“.';
+ if(/invalid login credentials|invalid credentials/i.test(m))return 'E-mail nebo heslo není správné. Pokud ještě nemáš účet, zvol „Zaregistruj se“. Pokud účet máš, zkontroluj heslo nebo ho obnov.';
+ if(/email not confirmed/i.test(m))return 'E-mail ještě není potvrzený. Otevři potvrzovací zprávu v e-mailu a potom se přihlas znovu.';
+ if(/password should be at least|password.*characters/i.test(m))return 'Heslo nesplňuje požadovanou délku. Použij alespoň 8 znaků.';
  if(/duplicate key|player_profiles_nickname_lower_uidx/i.test(m))return 'Tahle přezdívka už je obsazená. Vyber jinou.';
  return m;
 }
@@ -154,16 +157,16 @@ async function restoreAccount(){
  if(!db){if(status)status.textContent='Databáze není dostupná. Obnov stránku a zkus to znovu.';return}
  nicknameStep=false;$('profile-create')?.classList.add('hidden');
  if(button){button.disabled=true;button.textContent='Přihlašuji…'}
- if(status)status.textContent='Ověřuji e-mail a heslo…';
+ if(status){status.textContent='Ověřuji e-mail a heslo…';status.classList.remove('auth-feedback-error');status.classList.add('auth-feedback-pending')}
  try{
   const {data,error}=await db.auth.signInWithPassword({email,password});
   if(error)throw error;
   user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{}
   await loadProfile();
   $('restore-box')?.classList.add('hidden');$('profile-create')?.classList.add('hidden');nicknameStep=false;registrationOpen=false;
-  if(status)status.textContent='';
+  if(status){status.textContent='Přihlášení proběhlo úspěšně.';status.classList.remove('auth-feedback-error','auth-feedback-pending')}
   say('Přihlášení proběhlo úspěšně. Vítej zpět!');
- }catch(e){if(status)status.textContent=friendlyError(e);say(friendlyError(e))}
+ }catch(e){if(status){status.textContent=friendlyError(e);status.classList.add('auth-feedback-error')}}
  finally{if(button){button.disabled=false;button.textContent='Přihlásit se'}}
 }
 async function requestPasswordReset(){
