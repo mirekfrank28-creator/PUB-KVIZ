@@ -287,3 +287,70 @@ begin
 end
 $function$;
 grant execute on function public.pubkviz_start(text) to anon,authenticated;
+
+
+-- Trvale hracske profily, soukroma historie a anonymni Auth identita.
+create table if not exists public.player_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  nickname text not null check (char_length(trim(nickname)) between 2 and 18),
+  avatar text not null default '🍺',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists player_profiles_nickname_lower_uidx on public.player_profiles (lower(nickname));
+alter table public.quiz_sessions add column if not exists player_id uuid references auth.users(id) on delete set null;
+create index if not exists quiz_sessions_player_completed_idx on public.quiz_sessions(player_id,completed_at desc);
+alter table public.player_profiles enable row level security;
+alter table public.quiz_sessions enable row level security;
+drop policy if exists "Players read own profile" on public.player_profiles;
+create policy "Players read own profile" on public.player_profiles for select to authenticated using (user_id=(select auth.uid()));
+drop policy if exists "Players create own profile" on public.player_profiles;
+create policy "Players create own profile" on public.player_profiles for insert to authenticated with check (user_id=(select auth.uid()));
+drop policy if exists "Players update own profile" on public.player_profiles;
+create policy "Players update own profile" on public.player_profiles for update to authenticated using (user_id=(select auth.uid())) with check (user_id=(select auth.uid()));
+drop policy if exists "Players read own quiz history" on public.quiz_sessions;
+create policy "Players read own quiz history" on public.quiz_sessions for select to authenticated using (player_id=(select auth.uid()));
+grant select,insert,update on public.player_profiles to authenticated;
+grant select on public.quiz_sessions to authenticated;
+create or replace view public.leaderboard_public with (security_invoker=false) as
+select p.nickname,coalesce(sum(s.total_points),0)::integer total_points,count(s.id)::integer quizzes_played
+from public.player_profiles p left join public.quiz_sessions s on s.player_id=p.user_id and s.completed_at is not null
+group by p.user_id,p.nickname order by coalesce(sum(s.total_points),0) desc,count(s.id) desc limit 100;
+grant select on public.leaderboard_public to anon,authenticated;
+create or replace function public.pubkviz_start(p_nickname text)
+returns jsonb language plpgsql security definer set search_path=public,extensions as $function$
+declare v_token text; v_session uuid; v_count integer; v_uid uuid;
+begin
+ v_uid:=auth.uid();
+ if v_uid is null then raise exception 'Nejdřív se přihlas nebo vytvoř hráčský profil.'; end if;
+ if p_nickname is null or char_length(trim(p_nickname)) not between 2 and 18 then raise exception 'Přezdívka musí mít 2 až 18 znaků.'; end if;
+ if not exists(select 1 from public.player_profiles where user_id=v_uid) then raise exception 'Nejdřív dokonči vytvoření hráčského profilu.'; end if;
+ if exists(select 1 from public.player_profiles where user_id=v_uid and nickname<>trim(p_nickname)) then raise exception 'Přezdívka nesouhlasí s profilem.'; end if;
+ select count(*) into v_count from public.question_bank where active;
+ if v_count<20 then raise exception 'V databázi není alespoň 20 aktivních otázek.'; end if;
+ v_token:=encode(gen_random_bytes(32),'hex');
+ insert into public.quiz_sessions(nickname,token_hash,round_id,player_id)
+ values(trim(p_nickname),encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex'),null,v_uid) returning id into v_session;
+ insert into public.session_questions(session_id,position,question_id)
+ select v_session,row_number() over(order by random()),id from (select id from public.question_bank where active order by random() limit 20) q;
+ return jsonb_build_object('session_id',v_session,'session_token',v_token,'total_questions',20);
+end $function$;
+revoke all on function public.pubkviz_start(text) from public,anon;
+grant execute on function public.pubkviz_start(text) to authenticated;
+create or replace function public.pubkviz_history_detail(p_session_id uuid)
+returns jsonb language plpgsql security definer set search_path=public,extensions as $function$
+declare v_session public.quiz_sessions%rowtype; v_questions jsonb;
+begin
+ select * into v_session from public.quiz_sessions where id=p_session_id and player_id=auth.uid() and completed_at is not null;
+ if not found then raise exception 'Výsledek nebyl nalezen.'; end if;
+ select jsonb_agg(jsonb_build_object('position',sq.position,'category',qb.category,'question',qb.question_text,
+ 'options',coalesce(sq.display_options,qb.options),'correct_index',coalesce(sq.display_correct_index,qb.correct_index),
+ 'chosen_index',sq.chosen_index,'correct',sq.chosen_index=coalesce(sq.display_correct_index,qb.correct_index),
+ 'points',sq.awarded_points,'base_points',case when sq.chosen_index=coalesce(sq.display_correct_index,qb.correct_index) then 100 else 0 end,
+ 'speed_bonus',greatest(0,sq.awarded_points-100),'explanation',qb.explanation) order by sq.position)
+ into v_questions from public.session_questions sq join public.question_bank qb on qb.id=sq.question_id where sq.session_id=v_session.id;
+ return jsonb_build_object('session_id',v_session.id,'played_at',v_session.created_at,'completed_at',v_session.completed_at,
+ 'score',v_session.total_points,'correct_answers',v_session.correct_count,'total_questions',20,'questions',coalesce(v_questions,'[]'::jsonb));
+end $function$;
+revoke all on function public.pubkviz_history_detail(uuid) from public,anon;
+grant execute on function public.pubkviz_history_detail(uuid) to authenticated;
