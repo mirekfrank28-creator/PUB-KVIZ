@@ -173,6 +173,7 @@ function ensureGame(){
  if(!$('game')){const s=document.createElement('section');s.id='game';s.className='panel quiz hidden';document.querySelector('.shell').insertBefore(s,document.querySelector('.stats'))}
 }
 function endToHome(message){
+ document.body.classList.remove('quiz-active');
  stopClock();token=null;try{localStorage.removeItem(TOKEN_KEY)}catch{}
  $('game')?.classList.add('hidden');$('home')?.classList.remove('hidden');
  if(message)say(message);
@@ -229,7 +230,7 @@ async function start(){
   const {data,error}=await db.rpc('pubkviz_start',{p_nickname:profile.nickname});if(error)throw error;
   if(!data?.session_token)throw new Error('Server nevytvořil herní relaci.');
   token=data.session_token;score=0;correct=0;try{localStorage.setItem(TOKEN_KEY,token)}catch{}
-  ensureGame();$('home').classList.add('hidden');$('game').classList.remove('hidden');
+  ensureGame();$('home').classList.add('hidden');$('game').classList.remove('hidden');document.body.classList.add('quiz-active');
   await showPreGameCountdown();
   await loadQuestion();
  }catch(e){say(friendlyError(e));if(play)play.disabled=false;endToHome('Kvíz se nepodařilo spustit. Zkus to prosím znovu.')}
