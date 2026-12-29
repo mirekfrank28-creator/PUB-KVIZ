@@ -535,50 +535,47 @@ async function start(){
  finally{starting=false}
 }
 async function init(){
- // Bind account actions before any other startup work so a UI error cannot leave them inert.
  document.addEventListener('click',event=>{
   const target=event.target?.closest?.('#restore-account');
   if(target){event.preventDefault();restoreAccount();}
  });
  ensureGame();
  setupNavigation();
- if(!db){say('Nepodařilo se načíst herní databázi.');return}
- try{
-  await ensureAuth();
-  if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error){user=refreshed.data.session.user}}
-  await loadProfile();await board();
- }catch(e){
-  const message=friendlyError(e);
-  $('account-status').textContent=message;
-  // Do not interrupt a visitor with an account dialog on page load.
-  // Guest nickname setup is opened only after they choose "Hrát pro zábavu".
-  say('Připojení k účtu se nepodařilo. Zkus zvolit Hrát pro zábavu, případně obnov stránku.');
- }
+
+ // Bind essential actions immediately; do not wait for Supabase or leaderboard requests.
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',openPlayMode);
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
  $('show-registration')?.addEventListener('click',()=>{
-  registrationOpen=true;
-  $('restore-box')?.classList.add('hidden');
-  playMode='competition';
-  openAuthModal('register');
+  registrationOpen=true;$('restore-box')?.classList.add('hidden');playMode='competition';openAuthModal('register');
  });
  $('save-new-password')?.addEventListener('click',saveNewPassword);
  $('sign-out')?.addEventListener('click',signOutAccount);
  $('switch-account')?.addEventListener('click',showAccountSwitch);
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
+ if(!db){say('Nepodařilo se načíst herní databázi.');return}
+
  db.auth.onAuthStateChange((event,session)=>{
   if(session?.user){
    user=session.user;
-   if(event==='PASSWORD_RECOVERY'){$('restore-box')?.classList.remove('hidden');$('password-recovery')?.classList.remove('hidden');$('restore-status').textContent='Zadej nové heslo.';}
-   setTimeout(async()=>{
-    try{
-     if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
-     await loadProfile();await board();
-    }catch(e){say(friendlyError(e))}
-   },0);
+   if(event==='PASSWORD_RECOVERY'){
+    $('restore-box')?.classList.remove('hidden');$('password-recovery')?.classList.remove('hidden');
+    $('restore-status').textContent='Zadej nové heslo.';openAuthModal('login');
+   }
+   setTimeout(async()=>{try{
+    if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
+    await loadProfile();board();
+   }catch(e){say(friendlyError(e))}},0);
   }
  });
+ try{
+  await ensureAuth();
+  if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
+  await loadProfile();board();
+ }catch(e){
+  const message=friendlyError(e);$('account-status').textContent=message;
+  say('Připojení k účtu se nepodařilo: '+message);
+ }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
