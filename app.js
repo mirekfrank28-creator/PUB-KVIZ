@@ -234,25 +234,29 @@ function showAccountSwitch(){
  $('restore-box')?.scrollIntoView({behavior:'smooth',block:'center'});
  $('restore-email')?.focus({preventScroll:true});
 }
-async function board(){
+async function board(period='day'){
  const el=$('leaderboard');if(!el)return;
+ const labels={day:['Denní žebříček','Dnes'],week:['Týdenní žebříček','Pondělí až neděle'],month:['Měsíční žebříček','Tento měsíc'],year:['Roční žebříček','Tento rok']};
+ const [heading,sub]=labels[period]||labels.day;
+ if($('board-title'))$('board-title').textContent=heading;
+ if($('board-subtitle'))$('board-subtitle').textContent=sub;
  try{
-  const {data,error}=await db.from('leaderboard_public').select('nickname,total_points,quizzes_played').order('total_points',{ascending:false}).limit(100);
+  el.className='empty';el.textContent='Načítám žebříček…';
+  const {data,error}=await db.rpc('pubkviz_leaderboard_period',{p_period:period});
   if(error)throw error;
   const rows=data||[];
   const podium=$('hall')?.querySelector('.podium');
   if(podium){
-   const order=[1,0,2];
-   const slots=podium.querySelectorAll('.podium-place');
+   const order=[1,0,2],slots=podium.querySelectorAll('.podium-place');
    order.forEach((idx,i)=>{
-    const p=rows[idx];const slot=slots[i];
-    if(!slot)return;
-    if(p){slot.innerHTML='<div class="podium-medal">'+(idx===0?'👑':idx===1?'🥈':'🥉')+'</div><strong>'+(idx+1)+'.</strong><span>'+esc(p.nickname)+'</span><b class="podium-score">'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</b>'}
-    else{slot.innerHTML='<div class="podium-medal">'+(idx===0?'👑':idx===1?'🥈':'🥉')+'</div><strong>'+(idx+1)+'.</strong><span>Čeká na hráče</span>'}
+    const p=rows[idx],slot=slots[i];if(!slot)return;
+    const medal=idx===0?'👑':idx===1?'🥈':'🥉';
+    slot.innerHTML='<div class="podium-medal">'+medal+'</div><strong>'+(idx+1)+'.</strong><span>'+(p?esc(p.nickname):'Čeká na hráče')+'</span>'+(p?'<b class="podium-score">'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</b>':'');
    });
   }
-  if(!rows.length){el.className='empty';el.textContent='Zatím tu nikdo nedohrál kvíz. Buď první!';return}
-  el.className='leaderboard';el.innerHTML=rows.map((p,n)=>'<p><b>'+(n+1)+'. '+esc(p.nickname)+'</b><strong>'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů</small></p>').join('');
+  if(!rows.length){el.className='empty';el.textContent='V tomto období zatím nikdo nedokončil kvíz. Buď první!';return}
+  el.className='leaderboard';
+  el.innerHTML=rows.map(p=>'<p><b>'+Number(p.place)+'. '+esc(p.nickname)+'</b><strong>'+Number(p.total_points).toLocaleString('cs-CZ')+' b.</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů</small></p>').join('');
  }catch(e){el.className='empty';el.textContent=friendlyError(e)}
 }
 function openPlayMode(){$('mode-dialog')?.classList.remove('hidden')}
@@ -358,15 +362,8 @@ function setupNavigation(){
  setInterval(updateQuizCountdowns,1000);
  document.querySelectorAll('.hall-tab').forEach(button=>button.addEventListener('click',()=>{
   document.querySelectorAll('.hall-tab').forEach(x=>x.classList.toggle('active',x===button));
-  const weekly=button.dataset.board==='week';
-  $('board-title').textContent=weekly?'Týdenní žebříček':'Celkový žebříček';
-  $('board-subtitle').textContent=weekly?'Pondělí až neděle':'Všichni hráči';
-  $('weekly-rule').classList.toggle('hidden',!weekly);
-  $('weekly-note').classList.toggle('hidden',!weekly);
-  if(!weekly){$('weekly-rule').classList.add('hidden');$('weekly-note').classList.add('hidden')}
-  else{$('weekly-rule').classList.remove('hidden');$('weekly-note').classList.remove('hidden')}
-  if(weekly){$('leaderboard').innerHTML='<div class="empty">Týdenní pořadí se připravuje. Kvalifikace bude 12 z 14 denních kvízů.</div>'; }
-  else{board();}
+  $('weekly-rule')?.classList.add('hidden');$('weekly-note')?.classList.add('hidden');
+  board(button.dataset.board||'day');
  }));
 }
 function ensureGame(){
