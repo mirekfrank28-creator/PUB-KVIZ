@@ -386,7 +386,7 @@ function updateQuizCountdowns(){
  }
 }
 function setupNavigation(){
- $('top-auth-open')?.addEventListener('click',()=>openAuthModal(profile?'login':'login'));
+ $('top-auth-open')?.addEventListener('click',()=>{if(profile){document.querySelector('[data-view="profile"]')?.click()}else openAuthModal('login')});
  $('auth-modal-close')?.addEventListener('click',closeAuthModal);
  $('auth-modal')?.addEventListener('click',e=>{if(e.target===$('auth-modal'))closeAuthModal()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAuthModal()});
