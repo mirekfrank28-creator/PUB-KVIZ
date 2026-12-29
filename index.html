@@ -28,22 +28,19 @@
         <div id="my-history" class="history-list"></div>
         <div class="account-box">
           <h3>Záloha a přenos profilu</h3>
-          <p class="hint">Přidej soukromý e-mail. Na jiném telefonu si přes něj obnovíš stejný profil i historii.</p>
+          <p class="hint">Propoj svůj profil ověřeným e-mailem. Na jiném telefonu se stejnou adresou obnovíš přezdívku, body i historii.</p>
+          <p class="hint" id="auth-status"></p>
           <input id="recovery-email" type="email" autocomplete="email" placeholder="Tvůj e-mail">
           <button class="secondary" id="link-email">Propojit e-mail</button>
           <p class="hint" id="recovery-status"></p>
-          <button class="secondary google-button" id="link-google"><span class="google-g">G</span> Propojit Google účet</button>
-          <p class="hint" id="google-link-status"></p>
         </div>
       </div>
       <div id="restore-box" class="account-box">
         <h3>Máš už svůj profil?</h3>
-        <p class="hint">Na novém zařízení si můžeš poslat přihlašovací odkaz na e-mail propojený s účtem.</p>
+        <p class="hint">Zadej e-mail, který už máš propojený s PUB KVÍZEM. Po ověření se načte tvůj původní profil a historie.</p>
         <input id="restore-email" type="email" autocomplete="email" placeholder="E-mail účtu">
         <button class="secondary" id="restore-account">Poslat přihlašovací odkaz</button>
         <p class="hint" id="restore-status"></p>
-        <button class="secondary google-button" id="restore-google"><span class="google-g">G</span> Přihlásit přes Google</button>
-        <p class="hint" id="restore-google-status"></p>
       </div>
       <button class="primary hidden" id="play">Spustit můj kvíz <span>→</span></button>
       <p class="hint" id="status">Připojení k hernímu serveru se ověřuje…</p>
