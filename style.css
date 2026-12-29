@@ -177,3 +177,12 @@ body.quiz-active .prestart-countdown{min-height:0;flex:1}
  body.quiz-active .track{margin:7px 0 10px}
  body.quiz-active .hint{margin-top:6px}
 }
+
+
+/* Standard account actions */
+#signed-in-controls{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#signed-in-controls .secondary{width:100%}
+.text-button{border:0;background:transparent;color:var(--accent,#d8ff55);font:inherit;font-weight:700;padding:10px 4px;cursor:pointer;text-align:left}
+#email-link-controls{display:flex;flex-direction:column;gap:9px}
+#email-link-controls input{width:100%;box-sizing:border-box}
+#restore-box{margin-top:14px}
