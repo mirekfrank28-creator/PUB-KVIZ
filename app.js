@@ -21,7 +21,11 @@ function friendlyError(error){
 async function ensureAuth(){
  if(!db)throw new Error('Databáze není dostupná.');
  let {data:{session}}=await db.auth.getSession();
- if(!session){const {data,error}=await db.auth.signInAnonymously();if(error)throw error;session=data.session}
+ if(!session){
+  let pending=false;try{pending=localStorage.getItem('pubkviz_pending_signup')==='1'}catch{}
+  if(pending){user=null;return}
+  const {data,error}=await db.auth.signInAnonymously();if(error)throw error;session=data.session
+ }
  user=session.user;
 }
 function renderAuthStatus(){
@@ -40,6 +44,14 @@ async function loadProfile(){
  const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,created_at').eq('user_id',user.id).maybeSingle();
  if(error)throw error;
  profile=data||null;
+ if(!profile&&user.email&&user.user_metadata?.nickname){
+  const nickname=String(user.user_metadata.nickname).trim().replace(/\s+/g,' ');
+  if(nickname.length>=2&&nickname.length<=18){
+   const created=await db.from('player_profiles').insert({user_id:user.id,nickname}).select().single();
+   if(created.error)throw created.error;
+   profile=created.data;
+  }
+ }
  renderAuthStatus();renderAccount();
 }
 function renderAccount(){
@@ -56,31 +68,42 @@ function renderAccount(){
  }
 }
 async function createProfile(){
- if(!db||!user){say('Nepodařilo se připravit hráčský účet. Zkus obnovit stránku.');return}
+ if(!db){say('Databáze není dostupná. Zkus to znovu.');return}
  const name=$('nickname').value.trim().replace(/\s+/g,' ');
  if(name.length<2||name.length>18){say('Přezdívka musí mít 2 až 18 znaků.');return}
- let email='',password='';
  if(playMode==='competition'){
-  email=$('competition-email').value.trim().toLowerCase();
-  password=$('competition-password').value;
+  const email=$('competition-email').value.trim().toLowerCase();
+  const password=$('competition-password').value;
   const confirm=$('competition-password-confirm').value;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('competition-register-status').textContent='Zadej platný e-mail.';return}
   if(password.length<8){$('competition-register-status').textContent='Heslo musí mít alespoň 8 znaků.';return}
   if(password!==confirm){$('competition-register-status').textContent='Hesla se neshodují.';return}
+  const button=$('create-profile');button.disabled=true;button.textContent='Vytvářím účet…';
+  try{
+   if(user?.is_anonymous){const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;user=null}
+   const {data,error}=await db.auth.signUp({email,password,options:{data:{nickname:name},emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'}});
+   if(error)throw error;
+   if(data.session&&data.user){
+    user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{}
+    await loadProfile();
+    $('registration-box')?.classList.add('hidden');$('restore-box')?.classList.add('hidden');
+    say('Registrace je hotová. Jsi přihlášený a můžeš soutěžit.');
+   }else{
+    try{localStorage.setItem('pubkviz_pending_signup','1')}catch{}
+    $('registration-box')?.classList.add('hidden');$('restore-box')?.classList.remove('hidden');
+    $('restore-status').textContent='Účet je vytvořen. Potvrď e-mail od Supabase a potom se přihlas e-mailem a heslem.';
+    say('Ještě potvrď e-mail. Potom se přihlas a tvá přezdívka se načte automaticky.');
+   }
+  }catch(e){$('competition-register-status').textContent=friendlyError(e);say(friendlyError(e))}
+  finally{button.disabled=false;button.innerHTML='Zaregistrovat se'}
+  return;
  }
+ if(!user){try{await ensureAuth()}catch(e){say(friendlyError(e));return}}
  $('create-profile').disabled=true;
  try{
   const {data,error}=await db.from('player_profiles').insert({user_id:user.id,nickname:name}).select().single();
-  if(error)throw error;profile=data;nicknameStep=false;renderAccount();
-  if(playMode==='fun'){say('Profil je připraven. Jdeme na to!');await start();}
-  else{
-   const {error:authError}=await db.auth.updateUser({email,password},{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});
-   if(authError)throw authError;
-   $('competition-register-status').textContent='Potvrď odkaz, který jsme poslali na e-mail. Potom se přihlas a můžeš soutěžit.';
-   say('Účet je vytvořen. Ještě potvrď e-mail – soutěžní kvíz se odemkne po přihlášení.');
-   $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});
-  }
- }catch(e){say(friendlyError(e));if(playMode==='competition')$('competition-register-status').textContent=friendlyError(e)}
+  if(error)throw error;profile=data;nicknameStep=false;renderAccount();say('Profil je připraven. Jdeme na to!');await start();
+ }catch(e){say(friendlyError(e))}
  finally{$('create-profile').disabled=false}
 }
 async function loadHistory(){
@@ -125,13 +148,12 @@ async function linkRecoveryEmail(){
 async function restoreAccount(){
  const email=$('restore-email').value.trim().toLowerCase(),password=$('restore-password').value;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!password){$('restore-status').textContent='Zadej e-mail a heslo.';return}
- if(profile&&user?.is_anonymous&&!window.confirm('Na tomto zařízení máš nepropojený profil. Přihlášením k jinému účtu se tento profil nepřenese a zůstane oddělený. Chceš pokračovat?'))return;
  nicknameStep=false;$('profile-create')?.classList.add('hidden');
  $('restore-account').disabled=true;$('restore-account').textContent='Přihlašuji…';
  try{
   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
-  user=data.user;await loadProfile();
-  $('restore-box')?.classList.add('hidden');
+  user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{};await loadProfile();
+  $('restore-box')?.classList.add('hidden');$('registration-box')?.classList.add('hidden');$('profile-create')?.classList.add('hidden');nicknameStep=false;registrationOpen=false;
   $('restore-status').textContent='';
   say('Přihlášení proběhlo úspěšně. Vítej zpět!');
  }catch(e){$('restore-status').textContent=friendlyError(e)}
