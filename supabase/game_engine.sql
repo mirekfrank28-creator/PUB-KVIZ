@@ -264,119 +264,26 @@ begin
 end $function$;
 
 
--- Spolecna rotace 20 otazek pro vsechny hrace, nova sada v 09:00 a 21:00 Europe/Prague.
-create table if not exists public.pubkviz_question_deck (
-  cycle_no integer not null,
-  position integer not null,
-  question_id bigint not null references public.question_bank(id),
-  primary key(cycle_no,position),
-  unique(cycle_no,question_id)
-);
-create table if not exists public.pubkviz_rotation_state (
-  singleton boolean primary key default true check(singleton),
-  cycle_no integer not null default 1,
-  next_position integer not null default 1
-);
-insert into public.pubkviz_rotation_state(singleton,cycle_no,next_position)
-values(true,1,1) on conflict(singleton) do nothing;
-create table if not exists public.pubkviz_rounds (
-  id uuid primary key default gen_random_uuid(),
-  starts_at timestamptz not null unique,
-  changes_at timestamptz not null,
-  cycle_no integer,
-  created_at timestamptz not null default now()
-);
-create table if not exists public.pubkviz_round_questions (
-  round_id uuid not null references public.pubkviz_rounds(id) on delete cascade,
-  position smallint not null check(position between 1 and 20),
-  question_id bigint not null references public.question_bank(id),
-  primary key(round_id,position),
-  unique(round_id,question_id)
-);
-alter table public.quiz_sessions add column if not exists round_id uuid references public.pubkviz_rounds(id);
-alter table public.pubkviz_question_deck enable row level security;
-alter table public.pubkviz_rotation_state enable row level security;
-alter table public.pubkviz_rounds enable row level security;
-alter table public.pubkviz_round_questions enable row level security;
-revoke all on public.pubkviz_question_deck,public.pubkviz_rotation_state,
- public.pubkviz_rounds,public.pubkviz_round_questions from anon,authenticated;
-insert into public.pubkviz_question_deck(cycle_no,position,question_id)
-select 1,row_number() over(order by random()),id from public.question_bank where active
-on conflict do nothing;
 
+-- Kazdy hrac dostava vlastni nahodny vyber 20 otazek.
 create or replace function public.pubkviz_start(p_nickname text)
 returns jsonb language plpgsql security definer
 set search_path=public,extensions as $function$
-declare
- v_token text; v_session uuid; v_round uuid;
- v_round_start_local timestamp; v_round_start timestamptz; v_changes_at timestamptz;
- v_local timestamp; v_hour integer;
- v_state public.pubkviz_rotation_state%rowtype;
- v_cycle_max integer; v_take integer; v_added integer:=0;
- v_exclude bigint[]; v_previous_round uuid; v_active_count integer;
+declare v_token text; v_session uuid; v_count integer;
 begin
  if p_nickname is null or char_length(trim(p_nickname)) not between 2 and 18 then
   raise exception 'Přezdívka musí mít 2 až 18 znaků.';
  end if;
- select count(*) into v_active_count from public.question_bank where active;
- if v_active_count<20 then raise exception 'V databázi není alespoň 20 aktivních otázek.'; end if;
- v_local:=timezone('Europe/Prague',now());
- v_hour:=extract(hour from v_local);
- if v_hour>=21 then
-  v_round_start_local:=date_trunc('day',v_local)+interval '21 hours';
- elsif v_hour>=9 then
-  v_round_start_local:=date_trunc('day',v_local)+interval '9 hours';
- else
-  v_round_start_local:=date_trunc('day',v_local)-interval '3 hours';
- end if;
- v_round_start:=v_round_start_local at time zone 'Europe/Prague';
- v_changes_at:=(v_round_start_local+interval '12 hours') at time zone 'Europe/Prague';
- insert into public.pubkviz_rounds(starts_at,changes_at)
- values(v_round_start,v_changes_at) on conflict(starts_at) do nothing;
- select id into v_round from public.pubkviz_rounds where starts_at=v_round_start for update;
- select * into v_state from public.pubkviz_rotation_state where singleton=true for update;
- if not exists(select 1 from public.pubkviz_round_questions where round_id=v_round) then
-  while v_added<20 loop
-   select max(position) into v_cycle_max from public.pubkviz_question_deck where cycle_no=v_state.cycle_no;
-   if v_cycle_max is null or v_state.next_position>v_cycle_max then
-    v_state.cycle_no:=v_state.cycle_no+1;
-    v_previous_round:=null;
-    select id into v_previous_round from public.pubkviz_rounds
-     where starts_at<v_round_start order by starts_at desc limit 1;
-    select array_agg(question_id) into v_exclude from (
-      select question_id from public.pubkviz_round_questions where round_id=v_previous_round
-      union
-      select question_id from public.pubkviz_round_questions where round_id=v_round
-    ) x;
-    insert into public.pubkviz_question_deck(cycle_no,position,question_id)
-    select v_state.cycle_no,row_number() over(order by random()),q.id
-    from public.question_bank q
-    where q.active and not(q.id=any(coalesce(v_exclude,'{}'::bigint[])));
-    v_state.next_position:=1;
-    update public.pubkviz_rotation_state set cycle_no=v_state.cycle_no,next_position=1 where singleton=true;
-    select max(position) into v_cycle_max from public.pubkviz_question_deck where cycle_no=v_state.cycle_no;
-   end if;
-   v_take:=least(20-v_added,v_cycle_max-v_state.next_position+1);
-   if v_take<=0 then raise exception 'Nepodařilo se doplnit další sadu otázek.'; end if;
-   insert into public.pubkviz_round_questions(round_id,position,question_id)
-   select v_round,(v_added+row_number() over(order by position))::smallint,question_id
-   from public.pubkviz_question_deck
-   where cycle_no=v_state.cycle_no and position between v_state.next_position and v_state.next_position+v_take-1
-   order by position;
-   v_added:=v_added+v_take;
-   v_state.next_position:=v_state.next_position+v_take;
-   update public.pubkviz_rotation_state set cycle_no=v_state.cycle_no,next_position=v_state.next_position where singleton=true;
-  end loop;
-  update public.pubkviz_rounds set cycle_no=v_state.cycle_no where id=v_round;
- end if;
+ select count(*) into v_count from public.question_bank where active;
+ if v_count<20 then raise exception 'V databázi není alespoň 20 aktivních otázek.'; end if;
  v_token:=encode(gen_random_bytes(32),'hex');
  insert into public.quiz_sessions(nickname,token_hash,round_id)
- values(trim(p_nickname),encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex'),v_round)
+ values(trim(p_nickname),encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex'),null)
  returning id into v_session;
  insert into public.session_questions(session_id,position,question_id)
- select v_session,rq.position,rq.question_id from public.pubkviz_round_questions rq
- where rq.round_id=v_round order by rq.position;
- return jsonb_build_object('session_id',v_session,'session_token',v_token,
-  'total_questions',20,'round_starts_at',v_round_start,'round_changes_at',v_changes_at,'round_id',v_round);
-end $function$;
+ select v_session,row_number() over(order by random()),id
+ from (select id from public.question_bank where active order by random() limit 20) selected_questions;
+ return jsonb_build_object('session_id',v_session,'session_token',v_token,'total_questions',20);
+end
+$function$;
 grant execute on function public.pubkviz_start(text) to anon,authenticated;
