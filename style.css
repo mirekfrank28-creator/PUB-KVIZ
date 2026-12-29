@@ -186,3 +186,8 @@ body.quiz-active .prestart-countdown{min-height:0;flex:1}
 #email-link-controls{display:flex;flex-direction:column;gap:9px}
 #email-link-controls input{width:100%;box-sizing:border-box}
 #restore-box{margin-top:14px}
+
+#email-link-controls,#password-recovery{display:flex;flex-direction:column;gap:9px}
+#email-link-controls input,#password-recovery input,#restore-box input{width:100%;box-sizing:border-box}
+#restore-box{display:flex;flex-direction:column;gap:9px}
+#restore-box .text-button{align-self:flex-start}
