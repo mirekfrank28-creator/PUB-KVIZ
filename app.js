@@ -283,10 +283,11 @@ async function board(period='day',sort=boardSort){
    order.forEach((idx,i)=>{
     const p=rows[idx],slot=slots[i];if(!slot)return;
     const medal=idx===0?'👑':idx===1?'🥈':'🥉';
-    slot.innerHTML='<div class="podium-medal">'+medal+'</div><strong>'+(idx+1)+'.</strong><span>'+(p?esc(p.nickname):'Čeká na hráče')+'</span>'+(p?'<b class="podium-score">'+score(p)+'</b>':'');
+    slot.innerHTML='<div class="podium-medal">'+medal+'</div><strong>'+(idx+1)+'.</strong><span>'+(p?'<button type="button" class="player-link" data-player="'+esc(p.nickname)+'">'+esc(p.nickname)+'</button>':'Čeká na hráče')+'</span>'+(p?'<b class="podium-score">'+score(p)+'</b>':'');
    });
   }
-  podium?.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));\n  if(!rows.length){el.className='empty';el.textContent='V tomto období zatím nikdo nedokončil kvíz. Buď první!';return}
+  podium?.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));
+  if(!rows.length){el.className='empty';el.textContent='V tomto období zatím nikdo nedokončil kvíz. Buď první!';return}
   el.className='leaderboard';
   el.innerHTML=rows.map(p=>'<p><b>'+Number(p.place)+'. <button type="button" class="player-link" data-player="'+esc(p.nickname)+'">'+esc(p.nickname)+'</button></b><strong>'+score(p)+'</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů · průměr '+Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz</small></p>').join('');
   el.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));
