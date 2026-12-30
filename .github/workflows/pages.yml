@@ -25,6 +25,7 @@ jobs:
           test -s style.css
           test -s config.js
           node --check app.js
+          node --check tests/smoke-check.js
           node tests/smoke-check.js
           if grep -Eq 'service_role|sb_secret_' config.js; then
             echo "A server-side Supabase key must never be shipped to the browser."
