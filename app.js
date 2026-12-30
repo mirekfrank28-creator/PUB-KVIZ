@@ -435,9 +435,6 @@ function updateQuizCountdowns(){
  const now=new Date(),slots=nextDailySlots(now);
  $('current-title').textContent=slots.currentName;
  $('next-title').textContent=slots.nextName;
- const nextNotify=$('next-notify');
- if(nextNotify)nextNotify.dataset.kind=slots.nextName==='Dopolední kvíz'?'morning':'afternoon';
- paintPushButtons();
  $('current-description').textContent='Všeobecný mix. 20 otázek, 5 sekund na odpověď.';
  $('next-description').textContent='Všeobecný mix. 20 otázek, 5 sekund na odpověď.';
  $('current-countdown').textContent=formatCountdown(slots.currentEnd-now);
@@ -445,8 +442,6 @@ function updateQuizCountdowns(){
  $('next-lock')?.classList.remove('hidden');
  const specialStart=pragueLocalToUtc(2027,1,17,12),specialEnd=pragueLocalToUtc(2027,1,18,0);
  const specialLive=now>=specialStart&&now<specialEnd;
- const specialNotify=$('special-notify');
- if(specialNotify)specialNotify.hidden=now>=specialStart;
  $('special-lock')?.classList.toggle('hidden',specialLive);
  if(now<specialStart){
   $('special-count-label').textContent='Začne za';
@@ -597,8 +592,6 @@ async function init(){
  });
  ensureGame();
  setupNavigation();
- $('next-notify')?.addEventListener('click',()=>togglePush('next'));
- $('special-notify')?.addEventListener('click',()=>togglePush('special'));
 
  // Bind essential actions immediately; do not wait for Supabase or leaderboard requests.
  $('create-profile')?.addEventListener('click',createProfile);
