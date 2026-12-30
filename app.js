@@ -158,7 +158,8 @@ async function createProfile(){
     user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{}
     await loadProfile();
     $('registration-box')?.classList.add('hidden');$('restore-box')?.classList.add('hidden');
-    say('Registrace je hotová. Jsi přihlášený a můžeš soutěžit.');
+    say('Registrace je hotová. Spouštím soutěžní kvíz…');
+    await start();
    }else{
     try{localStorage.setItem('pubkviz_pending_signup','1')}catch{}
     $('registration-box')?.classList.add('hidden');$('restore-box')?.classList.remove('hidden');
@@ -255,7 +256,11 @@ async function restoreAccount(){
   await loadProfile();
   $('restore-box')?.classList.add('hidden');$('profile-create')?.classList.add('hidden');nicknameStep=false;registrationOpen=false;
   if(status){status.textContent='Přihlášení proběhlo úspěšně.';status.classList.remove('auth-feedback-error','auth-feedback-pending')}
-  showAuthNotice('Vítej zpět! Jsi úspěšně přihlášený.','success');
+  if(playMode==='competition'&&profile&&user?.email&&!user?.is_anonymous&&user?.email_confirmed_at){
+   closeAuthModal();say('Přihlášení proběhlo. Spouštím soutěžní kvíz…');await start();
+  }else{
+   showAuthNotice('Vítej zpět! Jsi úspěšně přihlášený.','success');
+  }
  }catch(e){const message=friendlyError(e);if(status){status.textContent='';status.classList.remove('auth-feedback-error','auth-feedback-pending')}showAuthNotice(message,'error')}
  finally{if(button){button.disabled=false;button.textContent='Přihlásit se'}}
 }
