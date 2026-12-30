@@ -526,3 +526,36 @@ body.quiz-result-active #game #back{position:fixed;z-index:100;left:50%;bottom:c
 /* Larger, high-contrast question countdown */
 .quiz-head{align-items:center;gap:12px;font-size:13px;font-weight:700}
 .quiz-head #seconds{display:inline-flex;align-items:center;justify-content:center;min-width:94px;padding:8px 14px;border:2px solid var(--lime);border-radius:12px;background:#111b2a;color:var(--lime);font-size:clamp(22px,6vw,30px);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:.02em;box-shadow:0 0 14px #d6ff4d24}
+
+/* Keep the countdown visible even when a question is long */
+body.quiz-active #game{
+  justify-content:flex-start!important;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+body.quiz-active .quiz{
+  flex:0 0 auto;
+  margin:0 auto;
+}
+body.quiz-active .quiz-head{
+  position:sticky;
+  top:0;
+  z-index:30;
+  padding:8px 0;
+  background:var(--panel);
+  font-size:13px;
+}
+body.quiz-active .quiz-head #seconds{
+  min-width:104px;
+  min-height:48px;
+  font-size:clamp(25px,7vw,32px);
+}
+body.quiz-active .question-card h2{
+  font-size:clamp(22px,5.8vw,30px);
+  line-height:1.12;
+}
+@media(max-width:600px){
+  body.quiz-active #game{padding-top:8px;padding-bottom:16px}
+  body.quiz-active .question-card{padding:14px}
+  body.quiz-active .answer{min-height:48px;font-size:14px}
+}
