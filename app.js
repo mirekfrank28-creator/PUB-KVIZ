@@ -111,7 +111,7 @@ function renderAccount(){
  $('signed-in-controls')?.classList.toggle('hidden',!accountReady);
  $('profile-create')?.classList.toggle('hidden',accountReady||!nicknameStep||!!(user?.email&&!user?.is_anonymous));
  $('profile-home').classList.toggle('hidden',!profile);
- $('play').classList.toggle('hidden',!profile);
+ $('play')?.classList.toggle('hidden',!profile);
  $('start-intro').classList.remove('hidden');
  $('start-intro').innerHTML=profile?'HRÁT DALŠÍ KVÍZ <span>→</span>':'HRÁT KVÍZ <span>→</span>';
  $('account-status').textContent=profile?'Profil je připraven. Tvoje výsledky se ukládají pod tento účet.':'';
