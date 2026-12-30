@@ -559,3 +559,20 @@ body.quiz-active .question-card h2{
   body.quiz-active .question-card{padding:14px}
   body.quiz-active .answer{min-height:48px;font-size:14px}
 }
+
+/* Pin the question timer below the phone status bar */
+body.quiz-active .quiz-head{
+  position:static!important;
+  padding:0!important;
+  background:transparent!important;
+}
+body.quiz-active .quiz-head #seconds{
+  position:fixed!important;
+  top:calc(env(safe-area-inset-top) + 12px)!important;
+  right:16px!important;
+  z-index:10001!important;
+  min-width:104px;
+  min-height:48px;
+  margin:0;
+  box-shadow:0 4px 18px #0008;
+}
