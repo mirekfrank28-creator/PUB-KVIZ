@@ -6,6 +6,7 @@ const db=window.supabase?.createClient&&cfg.supabaseUrl&&cfg.supabasePublishable
  ?window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
  :null;
 let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false,playMode='fun',registrationOpen=false,activeDuelId=null;
+let duelDetailOpen=false;
 const TOKEN_KEY='pubkviz_active_token_v1';
 const authRedirectUrl=()=>new URL('./',location.href).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
