@@ -167,6 +167,11 @@
         <button type="button" class="board-sort-btn" data-sort="quizzes">Nejvíc kvízů</button>
         <button type="button" class="board-sort-btn" data-sort="average">Průměr bodů / kvíz</button>
       </div>
+      <div class="player-search-wrap">
+        <label for="player-search">Hledat hráče</label>
+        <input id="player-search" type="search" autocomplete="off" placeholder="Zadej přezdívku hráče…" aria-controls="player-search-results">
+        <div id="player-search-results" class="player-search-results" aria-live="polite"></div>
+      </div>
       <button type="button" class="favorites-filter" id="favorites-filter" aria-pressed="false">☆ Pouze oblíbené</button>
       <div class="board-reset-countdown" id="board-reset-countdown" aria-live="off"><span>Denní žebříček se obnoví za</span><strong>00:00:00</strong></div>
       <div class="podium" aria-label="Pódium nejlepších hráčů">
