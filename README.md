@@ -1,5 +1,3 @@
-# PUB KVÍZ
+# Mozkovna
 
-První soubory hry budou zde.
-
-Aktualizace soutěžního přihlášení.
+Veřejná vědomostní kvízová hra. Provozováno na Cloudflare Pages.
