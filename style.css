@@ -514,3 +514,11 @@ body.quiz-result-active #game #back{position:fixed;z-index:100;left:50%;bottom:c
 /* Large native emoji flags in quiz questions */
 .question-flag{display:flex;align-items:center;justify-content:center;min-height:clamp(112px,25vh,190px);margin:8px 0 10px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:clamp(104px,29vw,168px);line-height:1.15;text-align:center;filter:drop-shadow(0 10px 18px #0005)}
 @media(max-height:700px){body.quiz-active .question-flag{min-height:clamp(88px,19vh,132px);font-size:clamp(88px,22vw,132px);margin:2px 0 5px}}
+
+
+/* Quiz result feedback form */
+.quiz-report{margin:22px 0 18px;padding:16px;border:1px solid rgba(216,255,85,.25);border-radius:14px;background:rgba(255,255,255,.025)}
+.quiz-report h3{margin:0 0 6px;font-size:18px}.quiz-report>p{margin:0 0 13px;color:var(--muted);font-size:12px;line-height:1.55}
+.quiz-report form{display:grid;gap:8px}.quiz-report label{margin-top:4px;color:#c0cada;font-size:11px;font-weight:700}
+.quiz-report select,.quiz-report textarea{width:100%;max-width:none;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px;background:#111b2a;color:#f7f9fc;font:13px 'DM Sans',sans-serif}
+.quiz-report textarea{resize:vertical;min-height:88px}.quiz-report button{width:100%;min-height:44px;margin-top:5px}.quiz-report small{min-height:16px;color:var(--muted);font-size:11px}.quiz-report-success{display:block;padding:10px 0;color:var(--lime);font-size:13px;line-height:1.5}
