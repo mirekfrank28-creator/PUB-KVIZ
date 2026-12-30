@@ -667,3 +667,22 @@ body.quiz-active .quiz-head #seconds{
 .question-image{display:block;width:100%;max-height:360px;min-height:180px;object-fit:cover}
 .question-image-wrap figcaption{padding:7px 10px;font-size:12px;color:#9aa9bd;text-align:right}
 .question-image-wrap figcaption a{color:inherit;text-decoration:underline}
+
+
+/* Center the complete question block vertically on phone screens */
+body.quiz-active #game{
+  justify-content:center!important;
+  min-height:100dvh!important;
+  overflow-y:auto;
+}
+body.quiz-active #game>.quiz{
+  width:100%;
+  margin:auto!important;
+  flex:0 0 auto;
+}
+@media(max-width:600px){
+  body.quiz-active #game{
+    padding-top:clamp(72px,12vh,112px)!important;
+    padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+  }
+}
