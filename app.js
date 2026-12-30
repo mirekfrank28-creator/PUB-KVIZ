@@ -434,7 +434,7 @@ async function searchHallPlayers(query){
 async function launchDuelSession(sessionToken,duelId){
  if(starting)return;
  starting=true;activeDuelId=duelId;token=sessionToken;score=0;correct=0;
- try{localStorage.setItem(TOKEN_KEY,token);localStorage.setItem('pubkviz_active_duel_v1',duelId)}catch{}
+ try{localStorage.setItem(TOKEN_KEY,token);localStorage.setItem('pubkviz_active_duel_v1',duelId);localStorage.setItem('pubkviz_duel_token_'+duelId,sessionToken)}catch{}
  ensureGame();$('home')?.classList.add('hidden');$('game')?.classList.remove('hidden');document.body.classList.add('quiz-active');
  say('Duel připraven. Hodně štěstí!');await showPreGameCountdown();await loadQuestion();
  starting=false;
@@ -466,7 +466,7 @@ async function refreshDuels(){
   }).join('');
   box.querySelectorAll('[data-duel-accept]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {data,error}=await db.rpc('pubkviz_duel_accept',{p_duel_id:b.dataset.duelAccept});if(error)throw error;await refreshDuels();await launchDuelSession(data.session_token,data.duel_id)}catch(e){b.disabled=false;showAuthNotice(friendlyError(e),'error')}});
   box.querySelectorAll('[data-duel-decline]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {error}=await db.rpc('pubkviz_duel_decline',{p_duel_id:b.dataset.duelDecline});if(error)throw error;await refreshDuels()}catch(e){b.disabled=false;showAuthNotice(friendlyError(e),'error')}});
-  box.querySelectorAll('[data-duel-resume]').forEach(b=>b.onclick=()=>showAuthNotice('Pokračování rozehraného duelu se připravuje. Zatím duel otevři po přijetí výzvy.','info'));
+  box.querySelectorAll('[data-duel-resume]').forEach(b=>b.onclick=()=>{let saved=null;try{saved=localStorage.getItem('pubkviz_duel_token_'+b.dataset.duelResume)}catch{};if(saved)launchDuelSession(saved,b.dataset.duelResume);else showAuthNotice('Tento duel už na tomto zařízení nemá uložený přístupový token.','info')});
   box.querySelectorAll('[data-duel-detail]').forEach(b=>b.onclick=()=>showDuelDetail(b.dataset.duelDetail));
   box.querySelectorAll('[data-duel-rematch]').forEach(b=>b.onclick=()=>{input.value=b.dataset.opponent;createDuel(b.dataset.duelRematch)});
  }catch(e){box.innerHTML='<p class="hint">Duely se nepodařilo načíst: '+esc(friendlyError(e))+'</p>'}
