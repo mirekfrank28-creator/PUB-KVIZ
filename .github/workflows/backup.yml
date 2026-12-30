@@ -38,6 +38,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
+      - name: Validate backup exporter
+        run: python3 -m py_compile scripts/backup-supabase-assets.py
+
       - name: Export database, Auth users and Storage
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -48,6 +51,7 @@ jobs:
           mkdir -p backup
           pg_dump --no-owner --no-acl --format=custom --schema=public \
             --file=backup/public-database.dump "$SUPABASE_DB_URL"
+          pg_restore --list backup/public-database.dump >/dev/null
           python3 scripts/backup-supabase-assets.py backup
           cp ARCHITECTURE.md backup/ARCHITECTURE.md
           cp supabase/schema.sql backup/schema-reference.sql
