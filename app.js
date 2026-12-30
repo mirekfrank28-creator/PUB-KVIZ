@@ -311,6 +311,28 @@ let activePrivateTag='';
 let favoritePlayerIds=new Set();
 const canUseFavorites=()=>!!(user?.email&&!user?.is_anonymous&&user?.email_confirmed_at);
 async function loadFavoriteIds(){if(!canUseFavorites()){favoritePlayerIds=new Set();return}const {data,error}=await db.from('player_favorites').select('player_id').eq('owner_id',user.id);if(error)throw error;favoritePlayerIds=new Set((data||[]).map(x=>x.player_id))}
+async function loadProfileFriends(){
+ const list=$('profile-friends-list');if(!list)return;
+ if(!canUseFavorites()){list.innerHTML='<p class="hint">Přidávání přátel je dostupné po přihlášení k registrovanému účtu s potvrzeným e-mailem.</p>';return}
+ list.innerHTML='<p class="hint">Načítám oblíbené hráče…</p>';
+ try{
+  await loadFavoriteIds();
+  const {data,error}=await db.rpc('pubkviz_duel_favorite_players');if(error)throw error;
+  if(!data?.length){list.innerHTML='<p class="hint">Zatím nemáš žádné přátele. Vyhledej hráče výše a přidej si ho do oblíbených.</p>';return}
+  list.innerHTML=data.map(p=>'<div class="duel-favorite-player">'+avatarMarkup(p.avatar_url,p.avatar||'🍺','avatar-photo')+'<button type="button" class="player-link" data-player-search="'+esc(p.nickname)+'">'+esc(p.nickname)+'</button><button type="button" class="favorite-toggle is-favorite" data-favorite-toggle="'+esc(p.user_id)+'" aria-pressed="true">★ Odebrat</button></div>').join('');
+ }catch(e){list.innerHTML='<p class="hint">Oblíbené hráče se nepodařilo načíst: '+esc(friendlyError(e))+'</p>'}
+}
+async function searchProfileFriends(){
+ const input=$('profile-friend-search-input'),box=$('profile-friend-search-results');if(!input||!box)return;
+ const q=input.value.trim();if(q.length<2){box.innerHTML='<p class="hint">Zadej alespoň 2 znaky přezdívky.</p>';return}
+ box.innerHTML='<p class="hint">Hledám hráče…</p>';
+ try{
+  const {data,error}=await db.rpc('pubkviz_search_players',{p_query:q});if(error)throw error;
+  const rows=(data||[]).filter(p=>p.user_id!==user?.id);
+  if(!rows.length){box.innerHTML='<p class="hint">Žádný hráč s touto přezdívkou nebyl nalezen.</p>';return}
+  box.innerHTML=rows.map(p=>'<div class="duel-favorite-player">'+avatarMarkup(p.avatar_url,p.avatar||'🍺','avatar-photo')+'<button type="button" class="player-link" data-player-search="'+esc(p.nickname)+'">'+esc(p.nickname)+'</button><button type="button" class="favorite-toggle '+(favoritePlayerIds.has(p.user_id)?'is-favorite':'')+'" data-favorite-toggle="'+esc(p.user_id)+'" aria-pressed="'+String(favoritePlayerIds.has(p.user_id))+'">'+(favoritePlayerIds.has(p.user_id)?'★ Odebrat':'☆ Přidat')+'</button></div>').join('');
+ }catch(e){box.innerHTML='<p class="hint">Vyhledávání se nepodařilo: '+esc(friendlyError(e))+'</p>'}
+}
 async function loadDuelFavorites(){
  const box=$('duel-favorites-list');if(!box)return;
  if(!canUseFavorites()){box.innerHTML='<p class="hint">Oblíbení jsou dostupní po přihlášení k ověřenému účtu.</p>';return}
@@ -337,7 +359,7 @@ async function sendFavoriteDuel(nickname,button){
   await launchDuelSession(data.session_token,data.duel_id);
  }catch(e){button.disabled=false;button.textContent=original;const message=friendlyError(e);const duplicate=/Tomuto hráči už čeká tvoje výzva/i.test(message);showAuthNotice(message,duplicate?'info':'error')}
 }
-async function toggleFavorite(playerId,button){if(!canUseFavorites()){showAuthNotice('Pro ukládání oblíbených hráčů se přihlas k registrovanému účtu s potvrzeným e-mailem.','info');return}if(!playerId||playerId===user.id)return;button.disabled=true;try{if(favoritePlayerIds.has(playerId)){const {error}=await db.from('player_favorites').delete().eq('owner_id',user.id).eq('player_id',playerId);if(error)throw error;favoritePlayerIds.delete(playerId)}else{const {error}=await db.from('player_favorites').insert({owner_id:user.id,player_id:playerId});if(error)throw error;favoritePlayerIds.add(playerId)}button.classList.toggle('is-favorite',favoritePlayerIds.has(playerId));button.setAttribute('aria-pressed',String(favoritePlayerIds.has(playerId)));button.textContent=favoritePlayerIds.has(playerId)?'★ V oblíbených':'☆ Přidat do oblíbených';const active=document.querySelector('[data-favorite-toggle="'+playerId+'"]');if(active&&active!==button){active.classList.toggle('is-favorite',favoritePlayerIds.has(playerId));active.setAttribute('aria-pressed',String(favoritePlayerIds.has(playerId)));active.textContent=favoritePlayerIds.has(playerId)?'★ V oblíbených':'☆ Přidat do oblíbených'}if(favoritesOnly)await board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}finally{button.disabled=false}}
+async function toggleFavorite(playerId,button){if(!canUseFavorites()){showAuthNotice('Pro ukládání oblíbených hráčů se přihlas k registrovanému účtu s potvrzeným e-mailem.','info');return}if(!playerId||playerId===user.id)return;button.disabled=true;try{if(favoritePlayerIds.has(playerId)){const {error}=await db.from('player_favorites').delete().eq('owner_id',user.id).eq('player_id',playerId);if(error)throw error;favoritePlayerIds.delete(playerId)}else{const {error}=await db.from('player_favorites').insert({owner_id:user.id,player_id:playerId});if(error)throw error;favoritePlayerIds.add(playerId)}button.classList.toggle('is-favorite',favoritePlayerIds.has(playerId));button.setAttribute('aria-pressed',String(favoritePlayerIds.has(playerId)));button.textContent=favoritePlayerIds.has(playerId)?'★ V oblíbených':'☆ Přidat do oblíbených';const active=document.querySelector('[data-favorite-toggle="'+playerId+'"]');if(active&&active!==button){active.classList.toggle('is-favorite',favoritePlayerIds.has(playerId));active.setAttribute('aria-pressed',String(favoritePlayerIds.has(playerId)));active.textContent=favoritePlayerIds.has(playerId)?'★ V oblíbených':'☆ Přidat do oblíbených'}if(favoritesOnly)await board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort);if($('profile-friends-list'))await loadProfileFriends();if($('profile-friend-search-results')?.innerHTML)await searchProfileFriends()}catch(e){showAuthNotice(friendlyError(e))}finally{button.disabled=false}}
 async function board(period='day',sort=boardSort){
  const el=$('leaderboard');if(!el)return;
  boardSort=sort;
@@ -683,6 +705,9 @@ function setupNavigation(){
  $('private-tag-search-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('private-tag-search-button')?.click()});
  $('favorites-filter')?.addEventListener('click',async()=>{if(!canUseFavorites()){showAuthNotice('Filtr oblíbených je dostupný po přihlášení k registrovanému účtu s potvrzeným e-mailem.','info');return}favoritesOnly=!favoritesOnly;if(favoritesOnly){activePrivateTag='';$('private-tag-clear')?.classList.add('hidden');$('private-tag-search-status').textContent=''}try{if(favoritesOnly)await loadFavoriteIds();board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}});
  document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-favorite-toggle]');if(b)toggleFavorite(b.dataset.favoriteToggle,b)});
+ $('profile-friend-search-button')?.addEventListener('click',searchProfileFriends);
+ $('profile-friend-search-input')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchProfileFriends()}});
+ document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-player-search]');if(b)openPublicProfile(b.dataset.playerSearch)});
  updateQuizCountdowns();
  setInterval(updateQuizCountdowns,1000);
  updateBoardCountdown();setInterval(updateBoardCountdown,1000);
@@ -853,7 +878,7 @@ async function init(){
    }
    setTimeout(async()=>{try{
     if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
-    await loadProfile();if(canUseFavorites())await loadFavoriteIds();else favoritePlayerIds=new Set();board();refreshDuels();refreshDuels();
+    await loadProfile();if(canUseFavorites()){await loadFavoriteIds();await loadProfileFriends()}else favoritePlayerIds=new Set();board();refreshDuels();refreshDuels();
    }catch(e){say(friendlyError(e))}},0);
   }
  });
