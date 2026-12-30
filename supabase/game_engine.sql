@@ -655,3 +655,19 @@ end
 $function$;
 revoke all on function public.pubkviz_schedule_push_dispatch() from public,anon,authenticated;
 grant execute on function public.pubkviz_schedule_push_dispatch() to service_role;
+
+
+-- Public nickname search used by the Hall of Fame player finder.
+create or replace function public.pubkviz_search_players(p_query text)
+returns table(user_id uuid,nickname text,avatar text,avatar_url text)
+language sql stable security definer set search_path=''
+as $function$
+ select p.user_id,p.nickname,p.avatar,p.avatar_url
+ from public.player_profiles p
+ where length(trim(coalesce(p_query,''))) >= 2
+   and position(lower(trim(p_query)) in lower(p.nickname)) > 0
+ order by case when lower(p.nickname) like lower(trim(p_query)) || '%' then 0 else 1 end, lower(p.nickname)
+ limit 20;
+$function$;
+revoke all on function public.pubkviz_search_players(text) from public;
+grant execute on function public.pubkviz_search_players(text) to anon,authenticated;
