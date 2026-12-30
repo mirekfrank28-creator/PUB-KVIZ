@@ -800,3 +800,31 @@ body.hall-view #hall .podium-place span{font-size:10px}
  body.hall-view #hall .podium-place.second{min-height:160px}
  body.hall-view #hall .podium-place.third{min-height:146px}
 }
+
+
+/* Asynchronous player duels */
+.duel-panel{margin:22px 0 18px;padding:18px;border:1px solid rgba(148,163,184,.22);border-radius:20px;background:linear-gradient(145deg,rgba(31,47,68,.94),rgba(17,27,42,.96));}
+.duel-panel-head h2{margin:4px 0;font-size:clamp(23px,5vw,30px)}
+.duel-panel-head .hint{margin:4px 0 12px}
+.duel-create{padding:13px;border:1px solid rgba(148,163,184,.18);border-radius:13px;background:rgba(12,21,34,.5)}
+.duel-create label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+.duel-create-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.duel-create-row input{min-width:0;margin:0;height:44px;font-size:14px}
+.duel-create-row button{width:auto;min-width:88px;margin:0;min-height:44px;padding:0 14px;font-size:13px}
+#duel-create-status{display:block;min-height:17px;margin-top:6px;color:var(--muted);font-size:12px}
+.duel-list-head{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}
+.duel-list-head h3{margin:0;font-size:16px}
+.duel-row{padding:12px 0;border-top:1px solid rgba(148,163,184,.16)}
+.duel-row-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.duel-row-top strong{display:block;font-size:14px}
+.duel-row-top small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.duel-result{font-size:12px;color:var(--lime);text-align:right}
+.duel-row-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.duel-row-actions button{width:auto;min-height:34px;margin:0;padding:6px 11px;font-size:12px}
+.duel-detail{padding:12px;border:1px solid var(--line);border-radius:13px}
+.duel-scoreline{display:flex;justify-content:space-between;gap:12px;padding:12px 0}
+.duel-detail-item{padding:10px 0;border-top:1px solid rgba(148,163,184,.16)}
+.duel-detail-item b,.duel-detail-item small{display:block}
+.duel-detail-item b{font-size:13px;line-height:1.4}
+.duel-detail-item small{font-size:12px;color:var(--muted);margin-top:5px}
+@media(max-width:600px){.duel-panel{padding:14px;margin:18px 0}.duel-create-row{grid-template-columns:minmax(0,1fr) auto}.duel-create-row button{min-width:76px;padding:0 10px}}
