@@ -641,8 +641,11 @@ begin
    $job$
    select net.http_post(
     url:='https://bzzdimfxddkstoqkzcps.supabase.co/functions/v1/pubkviz-push',
-    headers:=jsonb_build_object('Content-Type','application/json','x-cron-secret',
-      (select decrypted_secret from vault.decrypted_secrets where name='pubkviz_push_cron_secret')),
+    headers:=jsonb_build_object(
+      'Content-Type','application/json',
+      'apikey','sb_publishable_EXTnsHzIEdYuO8Ssm2LXwg_fqJpKkBn',
+      'x-cron-secret',(select decrypted_secret from vault.decrypted_secrets where name='pubkviz_push_cron_secret')
+    ),
     body:='{"action":"dispatch"}'::jsonb
    );
    $job$
