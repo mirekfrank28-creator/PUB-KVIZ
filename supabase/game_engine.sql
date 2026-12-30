@@ -548,3 +548,105 @@ select jsonb_build_object('day',(select best_place from best where kind='day'),'
 $function$;
 revoke all on function public.pubkviz_player_closed_best_places() from public,anon;
 grant execute on function public.pubkviz_player_closed_best_places() to authenticated;
+
+
+-- 2026-12-30: Web Push subscriptions and scheduled quiz unlock notifications.
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+create table if not exists public.pubkviz_web_push_subscriptions (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ endpoint text not null unique,
+ p256dh text not null,
+ auth_key text not null,
+ app_url text not null,
+ morning boolean not null default false,
+ afternoon boolean not null default false,
+ special boolean not null default false,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+alter table public.pubkviz_web_push_subscriptions enable row level security;
+revoke all on public.pubkviz_web_push_subscriptions from public,anon,authenticated;
+grant select,insert,update,delete on public.pubkviz_web_push_subscriptions to authenticated;
+drop policy if exists "Players manage own push subscriptions" on public.pubkviz_web_push_subscriptions;
+create policy "Players manage own push subscriptions"
+on public.pubkviz_web_push_subscriptions for all to authenticated
+using ((select auth.uid())=user_id)
+with check ((select auth.uid())=user_id);
+
+create table if not exists public.pubkviz_push_dispatches (
+ release_key text primary key,
+ quiz_kind text not null,
+ sent_at timestamptz not null default now()
+);
+alter table public.pubkviz_push_dispatches enable row level security;
+revoke all on public.pubkviz_push_dispatches from public,anon,authenticated;
+
+create or replace function public.pubkviz_store_push_keys(p_public_key text,p_private_key text,p_cron_secret text)
+returns void language plpgsql security definer set search_path=''
+as $function$
+begin
+ if p_public_key is null or length(p_public_key)<40 or p_private_key is null or length(p_private_key)<40 or p_cron_secret is null or length(p_cron_secret)<40 then
+  raise exception 'Invalid push key material';
+ end if;
+ if not exists(select 1 from vault.decrypted_secrets where name='pubkviz_push_vapid_public_key') then
+  perform vault.create_secret(p_public_key,'pubkviz_push_vapid_public_key','Public VAPID key for Mozkovna web push');
+ end if;
+ if not exists(select 1 from vault.decrypted_secrets where name='pubkviz_push_vapid_private_key') then
+  perform vault.create_secret(p_private_key,'pubkviz_push_vapid_private_key','Private VAPID key for Mozkovna web push');
+ end if;
+ if not exists(select 1 from vault.decrypted_secrets where name='pubkviz_push_cron_secret') then
+  perform vault.create_secret(p_cron_secret,'pubkviz_push_cron_secret','Internal cron authentication for Mozkovna web push');
+ end if;
+end
+$function$;
+revoke all on function public.pubkviz_store_push_keys(text,text,text) from public,anon,authenticated;
+grant execute on function public.pubkviz_store_push_keys(text,text,text) to service_role;
+
+create or replace function public.pubkviz_get_push_public_key()
+returns text language sql stable security definer set search_path=''
+as $function$
+ select decrypted_secret from vault.decrypted_secrets where name='pubkviz_push_vapid_public_key' limit 1
+$function$;
+revoke all on function public.pubkviz_get_push_public_key() from public;
+grant execute on function public.pubkviz_get_push_public_key() to anon,authenticated,service_role;
+
+create or replace function public.pubkviz_get_push_private_key(p_cron_secret text)
+returns text language plpgsql security definer set search_path=''
+as $function$
+declare v_expected text; v_private text;
+begin
+ select decrypted_secret into v_expected from vault.decrypted_secrets where name='pubkviz_push_cron_secret';
+ if v_expected is null or p_cron_secret is distinct from v_expected then raise exception 'Forbidden'; end if;
+ select decrypted_secret into v_private from vault.decrypted_secrets where name='pubkviz_push_vapid_private_key';
+ if v_private is null then raise exception 'Push key is not configured'; end if;
+ return v_private;
+end
+$function$;
+revoke all on function public.pubkviz_get_push_private_key(text) from public,anon,authenticated;
+grant execute on function public.pubkviz_get_push_private_key(text) to service_role;
+
+create or replace function public.pubkviz_schedule_push_dispatch()
+returns void language plpgsql security definer set search_path=''
+as $function$
+begin
+ if not exists(select 1 from cron.job where jobname='pubkviz-web-push-dispatch') then
+  perform cron.schedule(
+   'pubkviz-web-push-dispatch',
+   '* * * * *',
+   $job$
+   select net.http_post(
+    url:='https://bzzdimfxddkstoqkzcps.supabase.co/functions/v1/pubkviz-push',
+    headers:=jsonb_build_object('Content-Type','application/json','x-cron-secret',
+      (select decrypted_secret from vault.decrypted_secrets where name='pubkviz_push_cron_secret')),
+    body:='{"action":"dispatch"}'::jsonb
+   );
+   $job$
+  );
+ end if;
+end
+$function$;
+revoke all on function public.pubkviz_schedule_push_dispatch() from public,anon,authenticated;
+grant execute on function public.pubkviz_schedule_push_dispatch() to service_role;
