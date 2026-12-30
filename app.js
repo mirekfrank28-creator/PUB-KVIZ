@@ -354,14 +354,14 @@ async function loadPrivateTags(){
  const {data,error}=await db.from('player_private_tags').select('tag').eq('user_id',user.id).order('tag');
  if(error)throw error;
  privateTags=(data||[]).map(x=>x.tag);
- const input=$('profile-private-tags');if(input)input.value=privateTags.join(', ');
+ const input=$('profile-private-tags');if(input)input.value=privateTags.map(tag=>'#'+tag).join(', ');
 }
 function normalizePrivateTags(value){
- const items=String(value||'').split(/[,;\n]+/).map(x=>x.trim().replace(/^#+/,'').toLowerCase()).filter(Boolean);
+ const items=String(value||'').split(/[,;\n]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
  const unique=[...new Set(items)];
  if(unique.length>10)throw new Error('Můžeš mít maximálně 10 hashtagů.');
- for(const tag of unique)if(!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(tag))throw new Error('Hashtag "'+tag+'" musí mít 2–32 znaků: písmena bez diakritiky, čísla, _ nebo -.');
- return unique;
+ for(const tag of unique){if(!tag.startsWith('#'))throw new Error('Každý hashtag musí začínat znakem #, například #moneta.');const name=tag.slice(1);if(!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(name))throw new Error('Hashtag "'+tag+'" musí mít 2–32 znaků za znakem #: písmena bez diakritiky, čísla, _ nebo -.');}
+ return unique.map(tag=>tag.slice(1));
 }
 async function savePrivateTags(tags){
  const {error:deleteError}=await db.from('player_private_tags').delete().eq('user_id',user.id);
@@ -373,7 +373,7 @@ function showPrivateTagsHelp(){
  let modal=$('private-tags-help-modal');
  if(!modal){
   modal=document.createElement('div');modal.id='private-tags-help-modal';modal.className='public-player-modal';
-  modal.innerHTML='<div class="public-player-card private-tags-help-card" role="dialog" aria-modal="true" aria-labelledby="private-tags-help-title"><button type="button" class="public-player-close" aria-label="Zavřít">×</button><h3 id="private-tags-help-title">Jak fungují soukromé hashtagy?</h3><p>Vymyslete si s rodinou, kamarády nebo kolegy společný hashtag a každý si ho přidejte do svého profilu.</p><ol><li>Do profilu zadej stejný hashtag jako ostatní, například <b>rodina2027</b>.</li><li>Ostatní členové party udělají totéž.</li><li>V Síni slávy vyhledej přesně stejný hashtag.</li><li>Zobrazí se žebříček hráčů, kteří ho mají uložený.</li></ol><p><b>Hashtagy jsou soukromé:</b> na veřejném profilu nejsou vidět. Kdo ale zná přesný hashtag, může podle něj vyhledat členy party.</p><button type="button" class="primary" id="private-tags-help-ok">Rozumím</button></div>';
+  modal.innerHTML='<div class="public-player-card private-tags-help-card" role="dialog" aria-modal="true" aria-labelledby="private-tags-help-title"><button type="button" class="public-player-close" aria-label="Zavřít">×</button><h3 id="private-tags-help-title">Jak fungují soukromé hashtagy?</h3><p>Vymyslete si s rodinou, kamarády nebo kolegy společný hashtag a každý si ho přidejte do svého profilu.</p><ol><li>Do profilu zadej stejný hashtag jako ostatní a vždy před něj napiš <b>#</b>, například <b>#rodina2027</b>. Pokud zadáváš více hashtagů, každý musí začínat znakem #.</li><li>Ostatní členové party udělají totéž.</li><li>V Síni slávy vyhledej přesně stejný hashtag.</li><li>Zobrazí se žebříček hráčů, kteří ho mají uložený.</li></ol><p><b>Hashtagy jsou soukromé:</b> na veřejném profilu nejsou vidět. Kdo ale zná přesný hashtag, může podle něj vyhledat členy party.</p><button type="button" class="primary" id="private-tags-help-ok">Rozumím</button></div>';
   document.body.append(modal);
   modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});
   modal.querySelector('.public-player-close').onclick=()=>modal.classList.add('hidden');
