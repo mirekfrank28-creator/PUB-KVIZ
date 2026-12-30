@@ -171,9 +171,24 @@ async function loadHistory(){
  const {data,error}=await db.from('quiz_sessions').select('id,created_at,completed_at,total_points,correct_count').eq('player_id',user.id).not('completed_at','is',null).order('completed_at',{ascending:false}).limit(50);
  if(error){el.textContent=friendlyError(error);return}
  const rows=data||[];
- const {data:pub,error:pubError}=await db.rpc('pubkviz_public_profile_by_nickname',{p_nickname:profile.nickname});
+ const [{data:pub,error:pubError},{data:answers,error:answersError}]=await Promise.all([
+  db.rpc('pubkviz_public_profile_by_nickname',{p_nickname:profile.nickname}),
+  db.rpc('pubkviz_player_answer_stats')
+ ]);
  if(pubError)throw pubError;
- $('profile-stats').innerHTML='<div><b>'+Number(pub?.games_played||0)+'</b><small>odehraných kvízů</small></div><div><b>'+Number(pub?.best_score||0).toLocaleString('cs-CZ')+'</b><small>nejvíce bodů v kvízu</small></div><div><b>'+(pub?.best_place?Number(pub.best_place)+'.':'—')+'</b><small>nejlepší umístění</small></div>';
+ if(answersError)throw answersError;
+ const totalQuestions=Number(answers?.total_questions||0);
+ const correctQuestions=Number(answers?.correct_questions||0);
+ const wrongQuestions=Number(answers?.wrong_questions||0);
+ const successRate=Number(answers?.success_rate||0);
+ $('profile-stats').innerHTML=
+  '<div><b>'+totalQuestions.toLocaleString('cs-CZ')+'</b><small>otázek celkem</small></div>'+
+  '<div><b>'+correctQuestions.toLocaleString('cs-CZ')+'</b><small>správně</small></div>'+
+  '<div><b>'+wrongQuestions.toLocaleString('cs-CZ')+'</b><small>špatně</small></div>'+
+  '<div><b>'+successRate.toLocaleString('cs-CZ')+' %</b><small>úspěšnost</small></div>'+
+  '<div><b>'+Number(pub?.games_played||0).toLocaleString('cs-CZ')+'</b><small>odehraných kvízů</small></div>'+
+  '<div><b>'+Number(pub?.best_score||0).toLocaleString('cs-CZ')+'</b><small>nejvíce bodů v kvízu</small></div>'+
+  '<div><b>'+(pub?.best_place?Number(pub.best_place)+'.':'—')+'</b><small>nejlepší umístění</small></div>';
  if(!rows.length){el.innerHTML='<p class="hint">Zatím nemáš dokončený žádný kvíz.</p>';return}
  el.innerHTML=rows.map((r,i)=>'<button class="history-row" data-id="'+r.id+'"><span><b>'+new Date(r.completed_at).toLocaleDateString('cs-CZ')+'</b><small>'+new Date(r.completed_at).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+' · '+r.correct_count+'/20 správně</small></span><strong>'+Number(r.total_points).toLocaleString('cs-CZ')+' b.</strong></button>').join('');
  el.querySelectorAll('.history-row').forEach(b=>b.addEventListener('click',()=>showPastResult(b.dataset.id)));
