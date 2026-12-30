@@ -348,7 +348,7 @@ async function board(period='day',sort=boardSort){
 
 let selectedProfileAvatar='🍺';
 let privateTags=[];
-let activePrivateTag='';
+
 async function loadPrivateTags(){
  if(!user||!profile){privateTags=[];return}
  const {data,error}=await db.from('player_private_tags').select('tag').eq('user_id',user.id).order('tag');
@@ -561,7 +561,7 @@ function setupNavigation(){
  });
  $('private-tag-search-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('private-tag-search-button')?.click()});
  $('private-tag-clear')?.addEventListener('click',()=>{activePrivateTag='';$('private-tag-search-input').value='';$('private-tag-search-status').textContent='Zobrazuji všechny hráče.';$('private-tag-clear').classList.add('hidden');board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)});
- $('favorites-filter')?.addEventListener('click',async()=>{if(!canUseFavorites()){showAuthNotice('Filtr oblíbených je dostupný po přihlášení k registrovanému účtu s potvrzeným e-mailem.','info');return}favoritesOnly=!favoritesOnly;try{if(favoritesOnly)await loadFavoriteIds();board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}});
+ $('favorites-filter')?.addEventListener('click',async()=>{if(!canUseFavorites()){showAuthNotice('Filtr oblíbených je dostupný po přihlášení k registrovanému účtu s potvrzeným e-mailem.','info');return}favoritesOnly=!favoritesOnly;if(favoritesOnly){activePrivateTag='';$('private-tag-clear')?.classList.add('hidden');$('private-tag-search-status').textContent=''}try{if(favoritesOnly)await loadFavoriteIds();board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}});
  document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-favorite-toggle]');if(b)toggleFavorite(b.dataset.favoriteToggle,b)});
  updateQuizCountdowns();
  setInterval(updateQuizCountdowns,1000);
