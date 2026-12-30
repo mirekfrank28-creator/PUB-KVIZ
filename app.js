@@ -648,6 +648,8 @@ async function init(){
  $('sign-out')?.addEventListener('click',signOutAccount);
  $('switch-account')?.addEventListener('click',showAccountSwitch);
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
+ let playerSearchTimer=null;
+ $('player-search')?.addEventListener('input',e=>{clearTimeout(playerSearchTimer);const query=e.target.value;playerSearchTimer=setTimeout(()=>searchHallPlayers(query),250)});
  if(!db){clearTimeout(initStatusTimer);say('Nepodařilo se načíst herní databázi.');return}
 
  // Public leaderboard RPC does not depend on the profile/auth bootstrap.
