@@ -583,6 +583,8 @@ create table if not exists public.pubkviz_push_dispatches (
 );
 alter table public.pubkviz_push_dispatches enable row level security;
 revoke all on public.pubkviz_push_dispatches from public,anon,authenticated;
+grant all on public.pubkviz_web_push_subscriptions to service_role;
+grant all on public.pubkviz_push_dispatches to service_role;
 
 create or replace function public.pubkviz_store_push_keys(p_public_key text,p_private_key text,p_cron_secret text)
 returns void language plpgsql security definer set search_path=''
