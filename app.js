@@ -84,12 +84,14 @@ function openAuthModal(view='login'){
  const modal=$('auth-modal');if(!modal)return;
  modal.classList.remove('hidden');
  const hasProfile=!!profile;
- if(view==='register'&&!hasProfile){
-  registrationOpen=true;nicknameStep=true;playMode='competition';
+ if(view==='register'){
+  registrationOpen=true;nicknameStep=!hasProfile;playMode='competition';
   $('restore-box')?.classList.add('hidden');
   $('profile-create')?.classList.remove('hidden');
   $('competition-register-fields')?.classList.remove('hidden');
-  $('create-profile').innerHTML='Vytvořit účet a soutěžit <span>→</span>';
+  if(hasProfile){$('nickname').value=profile.nickname;$('nickname').disabled=true;}
+  else{$('nickname').disabled=false;}
+  $('create-profile').innerHTML='Zaregistrovat se <span>→</span>';
  }else if(view==='nickname'&&!hasProfile){
   nicknameStep=true;registrationOpen=false;
   $('restore-box')?.classList.add('hidden');
@@ -139,10 +141,19 @@ async function createProfile(){
   if(password!==confirm){$('competition-register-status').textContent='Hesla se neshodují.';return}
   const button=$('create-profile');button.disabled=true;button.textContent='Vytvářím účet…';
   try{
-   if(user?.is_anonymous){const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;user=null}
-   const {data,error}=await db.auth.signUp({email,password,options:{data:{nickname:name},emailRedirectTo:authRedirectUrl()}});
+   let data,error;
+   if(user?.is_anonymous){
+    // Převod hostovského účtu na soutěžní zachová stejné user_id a dosavadní profil/historii.
+    ({data,error}=await db.auth.updateUser({email,password,data:{nickname:profile?.nickname||name}}));
+   }else{
+    ({data,error}=await db.auth.signUp({email,password,options:{data:{nickname:name},emailRedirectTo:authRedirectUrl()}}));
+   }
    if(error)throw error;
-   if(data.session&&data.user){
+   if(data.user&&user?.is_anonymous){
+    user=data.user;
+    $('competition-register-status').textContent='Účet je propojený. Potvrď e-mail v doručené poště, potom se přihlas.';
+    say('Profil i historie zůstaly zachované. Ještě potvrď e-mail.');
+   }else if(data.session&&data.user){
     user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{}
     await loadProfile();
     $('registration-box')?.classList.add('hidden');$('restore-box')?.classList.add('hidden');
