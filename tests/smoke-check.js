@@ -7,7 +7,13 @@ const app = fs.readFileSync('app.js', 'utf8');
 const config = fs.readFileSync('config.js', 'utf8');
 
 assert.match(html, /name="viewport"/, 'Mobile viewport metadata is required');
-if (fs.existsSync('version.json')) {\n  const version = JSON.parse(fs.readFileSync('version.json', 'utf8'));\n  assert.ok(version.version, 'Stamped deployment version must be present');\n  assert.doesNotMatch(html, /__BUILD_ID__/, 'Build ID placeholder must be replaced in deployed HTML');\n} else {\n  assert.match(html, /__BUILD_ID__/, 'Build ID placeholder must exist before deployment stamping');\n}
+if (fs.existsSync('version.json')) {
+  const version = JSON.parse(fs.readFileSync('version.json', 'utf8'));
+  assert.ok(version.version, 'Stamped deployment version must be present');
+  assert.doesNotMatch(html, /__BUILD_ID__/, 'Build ID placeholder must be replaced in deployed HTML');
+} else {
+  assert.match(html, /__BUILD_ID__/, 'Build ID placeholder must exist before deployment stamping');
+}
 assert.match(app, /Number\(q\.seconds\)/, 'The client must use the server-provided question time limit');
 assert.match(app, /pubkviz_question/, 'Question RPC must remain wired');
 assert.match(app, /pubkviz_answer/, 'Answer RPC must remain wired');
