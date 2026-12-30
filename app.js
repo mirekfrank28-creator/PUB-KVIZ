@@ -463,91 +463,6 @@ function updateQuizCountdowns(){
  }
 }
 
-let pushFlags={morning:false,afternoon:false,special:false};
-const VAPID_KEY_CACHE='pubkviz_vapid_public_key_v1';
-function decodePushKey(value){
- const base64=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4);
- return Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
-}
-async function pushApi(action,payload={}){
- const {data,error}=await db.auth.getSession();if(error)throw error;
- const accessToken=data.session?.access_token;if(!accessToken)throw new Error('Nejdřív se přihlas do Mozkovny.');
- const response=await fetch(cfg.supabaseUrl+'/functions/v1/pubkviz-push',{
-  method:'POST',
-  headers:{'Content-Type':'application/json','apikey':cfg.supabasePublishableKey,'Authorization':'Bearer '+accessToken},
-  body:JSON.stringify({action,...payload})
- });
- const result=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(result.error||'Nastavení upozornění se nepodařilo.');
- return result;
-}
-function isIosDevice(){
- return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-}
-function isInstalledWebApp(){
- return navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
-}
-function paintPushButtons(){
- const next=$('next-notify'),special=$('special-notify');
- if(next){
-  const kind=next.dataset.kind||'afternoon';
-  next.textContent=pushFlags[kind]?'🔔 Upozornění zapnuto':'🔔 Upozornit při odemčení';
-  next.classList.toggle('is-enabled',!!pushFlags[kind]);next.setAttribute('aria-pressed',String(!!pushFlags[kind]));
- }
- if(special){
-  special.textContent=pushFlags.special?'🔔 Upozornění zapnuto':'🔔 Upozornit při odemčení';
-  special.classList.toggle('is-enabled',!!pushFlags.special);special.setAttribute('aria-pressed',String(!!pushFlags.special));
- }
-}
-async function syncPushUi(){
- if(!db||!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return;
- try{
-  const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
-  const subscription=await reg.pushManager.getSubscription();
-  if(!subscription){pushFlags={morning:false,afternoon:false,special:false};paintPushButtons();return}
-  pushFlags=await pushApi('status',{endpoint:subscription.endpoint});
-  paintPushButtons();
- }catch(e){console.warn('Push status unavailable',e)}
-}
-async function togglePush(requestedKind){
- if(!db)return;
- const kind=requestedKind==='next'?($('next-notify')?.dataset.kind||'afternoon'):requestedKind;
- if(!['morning','afternoon','special'].includes(kind))return;
- if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
-  say('Tento prohlížeč nepodporuje push upozornění.');return;
- }
- if(isIosDevice()&&!isInstalledWebApp()){
-  say('Na iPhonu nejdřív otevři Sdílet → Přidat na plochu. Pak spusť Mozkovnu z ikony na ploše a zapni zvoneček.');return;
- }
- if(Notification.permission==='denied') {say('Upozornění máš v nastavení telefonu zakázaná. Povol je v nastavení Mozkovny.');return;}
- const permissionPromise=Notification.permission==='default'?Notification.requestPermission():Promise.resolve(Notification.permission);
- const regPromise=navigator.serviceWorker.register('./sw.js',{scope:'./'});
- try{
-  const reg=await regPromise;
-  let subscription=await reg.pushManager.getSubscription();
-  if(!subscription){
-   const permission=await permissionPromise;
-   if(permission!=='granted')throw new Error('Bez povolení oznámení ti telefon upozornění posílat nebude.');
-   const {publicKey}=await pushApi('config');
-   subscription=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodePushKey(publicKey)});
-   pushFlags={morning:false,afternoon:false,special:false};
-  }else{
-   pushFlags=await pushApi('status',{endpoint:subscription.endpoint});
-  }
-  const nextFlags={...pushFlags,[kind]:!pushFlags[kind]};
-  if(!nextFlags.morning&&!nextFlags.afternoon&&!nextFlags.special){
-   await pushApi('remove',{endpoint:subscription.endpoint});
-   await subscription.unsubscribe();
-   pushFlags=nextFlags;
-  }else{
-   await pushApi('save',{endpoint:subscription.endpoint,subscription:subscription.toJSON(),flags:nextFlags,appUrl:location.href.split('#')[0]});
-   pushFlags=nextFlags;
-  }
-  paintPushButtons();
-  say(pushFlags[kind]?'Upozornění je zapnuté. Ozveme se při odemčení kvízu.':'Upozornění pro tento kvíz je vypnuté.');
- }catch(e){say(e.message||'Upozornění se nepodařilo nastavit.')}
-}
-
 function setupNavigation(){
  $('top-auth-open')?.addEventListener('click',()=>{if(profile){document.querySelector('[data-view="profile"]')?.click()}else openAuthModal('login')});
  $('auth-modal-close')?.addEventListener('click',closeAuthModal);
@@ -709,7 +624,7 @@ async function init(){
    }
    setTimeout(async()=>{try{
     if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
-    await loadProfile();await syncPushUi();if(canUseFavorites())await loadFavoriteIds();else favoritePlayerIds=new Set();board();
+    await loadProfile();if(canUseFavorites())await loadFavoriteIds();else favoritePlayerIds=new Set();board();
    }catch(e){say(friendlyError(e))}},0);
   }
  });
@@ -717,7 +632,6 @@ async function init(){
   await ensureAuth();
   if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
   await loadProfile();
-  await syncPushUi();
   if(canUseFavorites())await loadFavoriteIds();
   clearTimeout(initStatusTimer);
   say('Připojeno k hernímu serveru.');
