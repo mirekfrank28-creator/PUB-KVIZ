@@ -107,6 +107,12 @@
       </div>
       <section class="duel-panel" id="duel-panel">
         <div class="duel-panel-head"><div><div class="eyebrow">VÝZVA PROTI HRÁČI</div><h2>⚔️ Duel</h2><p class="hint">Vyzvi kamaráda. Každý hraje, až bude mít čas.</p></div></div>
+        <div class="duel-login-gate" id="duel-login-gate">
+          <div class="duel-gate-icon">🔒</div>
+          <strong>Pro hraní Duelu se přihlas</strong>
+          <p>Duely jsou určené registrovaným hráčům. Přihlas se ke svému účtu a vyzvi soupeře.</p>
+          <button type="button" class="primary" id="duel-login-button">Přihlásit se</button>
+        </div>
         <div class="duel-create"><label for="duel-opponent">Přezdívka soupeře</label><div class="duel-create-row"><input id="duel-opponent" maxlength="18" autocomplete="off" placeholder="Zadej přesnou přezdívku"><button type="button" class="primary" id="duel-challenge">Vyzvat</button></div><small id="duel-create-status" aria-live="polite"></small></div>
         <div class="duel-list-head"><h3>Moje duely</h3><button type="button" class="text-button" id="duel-refresh">Obnovit</button></div>
         <div id="duel-list"><p class="hint">Načítám duely…</p></div>
