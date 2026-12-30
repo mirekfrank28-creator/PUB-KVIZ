@@ -174,16 +174,10 @@
         <button type="button" class="board-sort-btn" data-sort="quizzes">Nejvíc kvízů</button>
         <button type="button" class="board-sort-btn" data-sort="average">Průměr bodů / kvíz</button>
       </div>
-      <div class="player-search-wrap">
-        <label for="player-search">Hledat hráče</label>
-        <input id="player-search" type="search" autocomplete="off" placeholder="Zadej přezdívku hráče…" aria-controls="player-search-results">
-        <div id="player-search-results" class="player-search-results" aria-live="polite"></div>
-      </div>
-      <button type="button" class="favorites-filter" id="favorites-filter" aria-pressed="false">☆ Pouze oblíbené</button>
       <div class="private-tag-search">
-        <label for="private-tag-search-input">Hledat soukromou partu</label>
-        <div class="private-tag-search-row"><input id="private-tag-search-input" type="search" maxlength="32" placeholder="Zadej společný hashtag…"><button type="button" class="secondary" id="private-tag-search-button">Hledat</button><button type="button" class="text-button hidden" id="private-tag-clear">Zrušit</button></div>
-        <small id="private-tag-search-status" aria-live="polite"></small>
+        <label for="private-tag-search-input">Hledat hráče podle hashtagu</label>
+        <div class="private-tag-search-row"><input id="private-tag-search-input" type="search" maxlength="33" placeholder="Zadej hashtag, např. #moneta"><button type="button" class="secondary" id="private-tag-search-button">Hledat</button></div>
+        <small id="private-tag-search-status" aria-live="polite">Vyhledej všechny hráče, kteří mají stejný hashtag uložený v profilu.</small>
       </div>
       <div class="board-reset-countdown" id="board-reset-countdown" aria-live="off"><span>Denní žebříček se obnoví za</span><strong>00:00:00</strong></div>
       <div class="podium" aria-label="Pódium nejlepších hráčů">
