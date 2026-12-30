@@ -340,17 +340,13 @@ function beginCompetition(){
  closePlayMode();playMode='competition';
  const confirmed=!!(user?.email&&!user?.is_anonymous&&user?.email_confirmed_at);
  if(confirmed&&profile){start();return}
- if(!profile){
-  nicknameStep=true;
-  $('competition-register-fields')?.classList.remove('hidden');
-  $('create-profile').innerHTML='Vytvořit účet a soutěžit <span>→</span>';
-  openAuthModal('nickname');
-  say('🏆 Vyber si přezdívku a vyplň e-mail s heslem. Po potvrzení e-mailu můžeš soutěžit.');
-  setTimeout(()=>$('nickname')?.focus(),300);
- }else{
-  openAuthModal('login');
-  say('🏆 Na soutěžní režim potřebuješ účet. Přihlas se e-mailem a heslem.');
- }
+ // Soutěžní režim nikdy nesmí rovnou nutit nového hráče do registrace.
+ // Nejprve nabídni přihlášení; odtud může přejít na registraci.
+ nicknameStep=false;
+ $('competition-register-fields')?.classList.add('hidden');
+ $('profile-create')?.classList.add('hidden');
+ openAuthModal('login');
+ say('🏆 Pro zařazení do žebříčku se přihlas, nebo si vytvoř nový účet.');
 }
 function pragueParts(date){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
