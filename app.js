@@ -555,14 +555,12 @@ function setupNavigation(){
  $('remove-avatar-photo')?.addEventListener('click',removeProfileAvatar);
  $('private-tags-help')?.addEventListener('click',showPrivateTagsHelp);
  $('private-tag-search-button')?.addEventListener('click',async()=>{
-  const input=$('private-tag-search-input'),raw=input?.value.trim().replace(/^#+/,'').toLowerCase();
-  if(!raw){activePrivateTag='';$('private-tag-search-status').textContent='Zadej hashtag.';return}
-  if(!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(raw)){$('private-tag-search-status').textContent='Hashtag musí mít 2–32 znaků bez mezer a diakritiky.';return}
-  activePrivateTag=raw;favoritesOnly=false;$('favorites-filter')?.classList.remove('active');$('private-tag-clear')?.classList.remove('hidden');$('private-tag-search-status').textContent='Zobrazuji hráče se stejným hashtagem #'+raw+'.';
+  const raw=$('private-tag-search-input')?.value.trim().toLowerCase()||'';
+  if(!/^#[a-z0-9][a-z0-9_-]{1,31}$/.test(raw)){$('private-tag-search-status').textContent='Zadej hashtag včetně #, například #moneta.';return}
+  activePrivateTag=raw.slice(1);favoritesOnly=false;$('favorites-filter')?.classList.remove('active');$('private-tag-search-status').textContent='Zobrazuji všechny hráče s hashtagem '+raw+'.';
   await board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort);
  });
  $('private-tag-search-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('private-tag-search-button')?.click()});
- $('private-tag-clear')?.addEventListener('click',()=>{activePrivateTag='';$('private-tag-search-input').value='';$('private-tag-search-status').textContent='Zobrazuji všechny hráče.';$('private-tag-clear').classList.add('hidden');board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)});
  $('favorites-filter')?.addEventListener('click',async()=>{if(!canUseFavorites()){showAuthNotice('Filtr oblíbených je dostupný po přihlášení k registrovanému účtu s potvrzeným e-mailem.','info');return}favoritesOnly=!favoritesOnly;if(favoritesOnly){activePrivateTag='';$('private-tag-clear')?.classList.add('hidden');$('private-tag-search-status').textContent=''}try{if(favoritesOnly)await loadFavoriteIds();board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}});
  document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-favorite-toggle]');if(b)toggleFavorite(b.dataset.favoriteToggle,b)});
  updateQuizCountdowns();
