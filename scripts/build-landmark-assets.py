@@ -20,7 +20,7 @@ items = [
     (684, "Taj-Mahal.jpg"),
     (685, "Great Pyramid Giza.jpg"),
     (686, "Stonehenge 2007.jpg"),
-    (687, "Great_wall_of_china-mutianyu_4.JPG"),
+    (687, "20210502 Great Wall of China at Mutianyu.jpg"),
     (688, "Bigben.jpg"),
     (689, "Parthenon.jpg"),
     (690, "MC Sydney Opera House.jpg"),
