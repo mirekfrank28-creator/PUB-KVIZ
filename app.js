@@ -616,7 +616,12 @@ function renderQuestion(q){
  $('game').querySelectorAll('.answer').forEach(b=>b.addEventListener('click',()=>submitAnswer(Number(b.dataset.n))));
  const startQuestionClock=()=>{deadline=Date.now()+timeLimit*1000;stopClock();clock=setInterval(()=>{const ms=Math.max(0,deadline-Date.now());const timer=$('seconds');if(timer)timer.textContent=(ms/1000).toFixed(1)+' s';if(ms<=0){stopClock();submitAnswer(-1)}},50)};
  const questionImage=$('game').querySelector('.question-image');
- if(questionImage&&!questionImage.complete){questionImage.addEventListener('load',startQuestionClock,{once:true});questionImage.addEventListener('error',()=>{questionImage.alt='Fotografii se nepodařilo načíst.';const caption=questionImage.closest('figure')?.querySelector('figcaption');if(caption)caption.textContent='Fotografii se nepodařilo načíst. Čas začne až po načtení.'},{once:true})}else if(questionImage&&questionImage.naturalWidth>0){startQuestionClock()}else if(!questionImage){startQuestionClock()}else{questionImage.addEventListener('load',startQuestionClock,{once:true})}
+ if(!questionImage){startQuestionClock()}
+ else{
+  const imageFailed=()=>{questionImage.alt='Fotografii se nepodařilo načíst.';const caption=questionImage.closest('figure')?.querySelector('figcaption');if(caption)caption.textContent='Fotografii se nepodařilo načíst.';startQuestionClock()};
+  if(questionImage.complete){if(questionImage.naturalWidth>0)startQuestionClock();else imageFailed()}
+  else{questionImage.addEventListener('load',startQuestionClock,{once:true});questionImage.addEventListener('error',imageFailed,{once:true})}
+ }
 }
 async function loadQuestion(){
  if(!db||!token){endToHome('Herní relace není aktivní. Spusť nový kvíz.');return}
