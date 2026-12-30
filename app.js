@@ -123,6 +123,7 @@ function renderAccount(){
   $('profile-city').value=profile.city||'';
   $('profile-education').value=profile.education||'';
   $('profile-occupation').value=profile.occupation||'';
+  loadPrivateTags().catch(e=>{$('profile-save-status').textContent=friendlyError(e)});
   document.querySelectorAll('#avatar-picker button').forEach(b=>b.classList.toggle('selected',b.dataset.avatar===(profile.avatar||'🍺')));
   loadHistory();
   closeAuthModal();
@@ -300,6 +301,7 @@ function showAccountSwitch(){
 }
 let boardSort='points';
 let favoritesOnly=false;
+let activePrivateTag='';
 let favoritePlayerIds=new Set();
 const canUseFavorites=()=>!!(user?.email&&!user?.is_anonymous&&user?.email_confirmed_at);
 async function loadFavoriteIds(){if(!canUseFavorites()){favoritePlayerIds=new Set();return}const {data,error}=await db.from('player_favorites').select('player_id').eq('owner_id',user.id);if(error)throw error;favoritePlayerIds=new Set((data||[]).map(x=>x.player_id))}
@@ -311,11 +313,12 @@ async function board(period='day',sort=boardSort){
  const [heading,sub]=labels[period]||labels.day;
  if($('board-title'))$('board-title').textContent=heading;
  if($('board-subtitle'))$('board-subtitle').textContent=sub;
+ if(activePrivateTag){if($('board-title'))$('board-title').textContent='Parta #'+activePrivateTag;if($('board-subtitle'))$('board-subtitle').textContent='Společný hashtag'}
  document.querySelectorAll('.board-sort-btn').forEach(b=>b.classList.toggle('active',b.dataset.sort===sort));
  el.className='empty';el.textContent='Načítám žebříček…';
  try{
   if(!db)throw new Error('Databáze není dostupná. Obnov stránku a zkus to znovu.');
-  const {data,error}=await db.rpc('pubkviz_leaderboard_period',{p_period:period,p_sort:sort});
+  const {data,error}=activePrivateTag?await db.rpc('pubkviz_leaderboard_tag',{p_tag:activePrivateTag,p_period:period,p_sort:sort}):await db.rpc('pubkviz_leaderboard_period',{p_period:period,p_sort:sort});
   if(error)throw error;
   if(!Array.isArray(data))throw new Error('Server vrátil neplatná data žebříčku.');
   let rows=data;
@@ -333,7 +336,7 @@ async function board(period='day',sort=boardSort){
    });
   }
   podium?.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));
-  if(!rows.length){el.className='empty';el.textContent=favoritesOnly?'V tomto období zatím žádný z tvých oblíbených hráčů nemá výsledek. Označ hráče hvězdičkou v jejich profilu.':'V tomto období zatím nikdo nedokončil kvíz. Buď první!';return}
+  if(!rows.length){el.className='empty';el.textContent=activePrivateTag?'Tento hashtag zatím nemá žádné hráče s výsledkem v tomto období.':favoritesOnly?'V tomto období zatím žádný z tvých oblíbených hráčů nemá výsledek. Označ hráče hvězdičkou v jejich profilu.':'V tomto období zatím nikdo nedokončil kvíz. Buď první!';return}
   el.className='leaderboard';
   el.innerHTML=rows.map(p=>'<p><span class="leaderboard-player">'+avatarMarkup(p.avatar_url,'🍺','avatar-photo')+'<b>'+Number(p.place)+'. <button type="button" class="player-link" data-player="'+esc(p.nickname)+'">'+esc(p.nickname)+'</button></b></span><strong>'+score(p)+'</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů · průměr '+Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz</small></p>').join('');
   el.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));
@@ -344,15 +347,50 @@ async function board(period='day',sort=boardSort){
 }
 
 let selectedProfileAvatar='🍺';
+let privateTags=[];
+let activePrivateTag='';
+async function loadPrivateTags(){
+ if(!user||!profile){privateTags=[];return}
+ const {data,error}=await db.from('player_private_tags').select('tag').eq('user_id',user.id).order('tag');
+ if(error)throw error;
+ privateTags=(data||[]).map(x=>x.tag);
+ const input=$('profile-private-tags');if(input)input.value=privateTags.join(', ');
+}
+function normalizePrivateTags(value){
+ const items=String(value||'').split(/[,,;\\n]+/).map(x=>x.trim().replace(/^#+/,'').toLowerCase()).filter(Boolean);
+ const unique=[...new Set(items)];
+ if(unique.length>10)throw new Error('Můžeš mít maximálně 10 hashtagů.');
+ for(const tag of unique)if(!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(tag))throw new Error('Hashtag "'+tag+'" musí mít 2–32 znaků: písmena bez diakritiky, čísla, _ nebo -.');
+ return unique;
+}
+async function savePrivateTags(tags){
+ const {error:deleteError}=await db.from('player_private_tags').delete().eq('user_id',user.id);
+ if(deleteError)throw deleteError;
+ if(tags.length){const {error}=await db.from('player_private_tags').insert(tags.map(tag=>({user_id:user.id,tag})));if(error)throw error}
+ privateTags=tags;
+}
+function showPrivateTagsHelp(){
+ let modal=$('private-tags-help-modal');
+ if(!modal){
+  modal=document.createElement('div');modal.id='private-tags-help-modal';modal.className='public-player-modal';
+  modal.innerHTML='<div class="public-player-card private-tags-help-card" role="dialog" aria-modal="true" aria-labelledby="private-tags-help-title"><button type="button" class="public-player-close" aria-label="Zavřít">×</button><h3 id="private-tags-help-title">Jak fungují soukromé hashtagy?</h3><p>Vymyslete si s rodinou, kamarády nebo kolegy společný hashtag a každý si ho přidejte do svého profilu.</p><ol><li>Do profilu zadej stejný hashtag jako ostatní, například <b>rodina2027</b>.</li><li>Ostatní členové party udělají totéž.</li><li>V Síni slávy vyhledej přesně stejný hashtag.</li><li>Zobrazí se žebříček hráčů, kteří ho mají uložený.</li></ol><p><b>Hashtagy jsou soukromé:</b> na veřejném profilu nejsou vidět. Kdo ale zná přesný hashtag, může podle něj vyhledat členy party.</p><button type="button" class="primary" id="private-tags-help-ok">Rozumím</button></div>';
+  document.body.append(modal);
+  modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});
+  modal.querySelector('.public-player-close').onclick=()=>modal.classList.add('hidden');
+  modal.querySelector('#private-tags-help-ok').onclick=()=>modal.classList.add('hidden');
+ }
+ modal.classList.remove('hidden');
+}
 async function savePublicProfile(){
  if(!profile||!user)return;
  const ageRaw=$('profile-age').value.trim(),age=ageRaw?Number(ageRaw):null;
  if(age!==null&&(!Number.isInteger(age)||age<13||age>120)){$('profile-save-status').textContent='Věk musí být 13 až 120, nebo prázdný.';return}
  const payload={avatar:selectedProfileAvatar,age,city:$('profile-city').value.trim()||null,education:$('profile-education').value.trim()||null,occupation:$('profile-occupation').value.trim()||null};
+ let tags;try{tags=normalizePrivateTags($('profile-private-tags').value)}catch(e){$('profile-save-status').textContent=e.message;return}
  const button=$('save-public-profile');button.disabled=true;$('profile-save-status').textContent='Ukládám…';
  try{
   const {data,error}=await db.from('player_profiles').update(payload).eq('user_id',user.id).select('user_id,nickname,avatar,avatar_url,age,city,education,occupation,created_at').single();
-  if(error)throw error;profile=data;$('profile-avatar').innerHTML=avatarMarkup(profile.avatar_url,profile.avatar,'avatar-photo');$('profile-save-status').textContent='Veřejný profil uložen.';
+  if(error)throw error;profile=data;await savePrivateTags(tags);$('profile-avatar').innerHTML=avatarMarkup(profile.avatar_url,profile.avatar,'avatar-photo');$('profile-save-status').textContent='Profil a soukromé hashtagy uloženy.';
   await loadHistory();
  }catch(e){$('profile-save-status').textContent=friendlyError(e)}
  finally{button.disabled=false}
@@ -513,6 +551,16 @@ function setupNavigation(){
  $('save-public-profile')?.addEventListener('click',savePublicProfile);
  $('avatar-file')?.addEventListener('change',e=>{const file=e.target.files?.[0];if(file)uploadProfileAvatar(file)});
  $('remove-avatar-photo')?.addEventListener('click',removeProfileAvatar);
+ $('private-tags-help')?.addEventListener('click',showPrivateTagsHelp);
+ $('private-tag-search-button')?.addEventListener('click',async()=>{
+  const input=$('private-tag-search-input'),raw=input?.value.trim().replace(/^#+/,'').toLowerCase();
+  if(!raw){activePrivateTag='';$('private-tag-search-status').textContent='Zadej hashtag.';return}
+  if(!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(raw)){$('private-tag-search-status').textContent='Hashtag musí mít 2–32 znaků bez mezer a diakritiky.';return}
+  activePrivateTag=raw;favoritesOnly=false;$('favorites-filter')?.classList.remove('active');$('private-tag-clear')?.classList.remove('hidden');$('private-tag-search-status').textContent='Zobrazuji hráče se stejným hashtagem #'+raw+'.';
+  await board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort);
+ });
+ $('private-tag-search-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('private-tag-search-button')?.click()});
+ $('private-tag-clear')?.addEventListener('click',()=>{activePrivateTag='';$('private-tag-search-input').value='';$('private-tag-search-status').textContent='Zobrazuji všechny hráče.';$('private-tag-clear').classList.add('hidden');board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)});
  $('favorites-filter')?.addEventListener('click',async()=>{if(!canUseFavorites()){showAuthNotice('Filtr oblíbených je dostupný po přihlášení k registrovanému účtu s potvrzeným e-mailem.','info');return}favoritesOnly=!favoritesOnly;try{if(favoritesOnly)await loadFavoriteIds();board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}});
  document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-favorite-toggle]');if(b)toggleFavorite(b.dataset.favoriteToggle,b)});
  updateQuizCountdowns();
