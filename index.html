@@ -126,7 +126,9 @@
       <div id="profile-home" class="profile-box hidden">
         <div class="profile-head"><div class="avatar" id="profile-avatar">🍺</div><div><strong id="profile-name"></strong><small>Tvůj hráčský profil</small></div></div>
         <div class="profile-stats" id="profile-stats"></div>
-        <section class="profile-editor" aria-label="Veřejný profil">
+        <details class="profile-editor" aria-label="Veřejný profil">
+          <summary><span><b>Upravit profil</b><small>Avatar, soukromé hashtagy a osobní údaje</small></span><span class="editor-chevron">⌄</span></summary>
+          <div class="profile-editor-content">
           <div class="section-head"><h3>Veřejný profil</h3><span class="muted">Dobrovolné údaje</span></div>
           <p class="hint">Ostatní hráči uvidí tvůj avatar, vyplněné údaje a odehrané soutěžní hry. E-mail se nikdy nezobrazuje.</p>
           <div class="avatar-picker" id="avatar-picker" aria-label="Vyber avatar">
@@ -146,7 +148,8 @@
           </div>
           <button type="button" class="secondary" id="save-public-profile">Uložit profil</button>
           <span class="profile-save-status" id="profile-save-status" aria-live="polite"></span>
-        </section>
+          </div>
+        </details>
         <div class="section-head"><h3>Moje historie</h3><span class="muted">Posledních 50 her</span></div>
         <div id="my-history" class="history-list"></div>
         <div class="account-box hidden" id="signed-in-controls">
