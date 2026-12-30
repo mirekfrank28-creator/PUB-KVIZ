@@ -7,6 +7,7 @@ const db=window.supabase?.createClient&&cfg.supabaseUrl&&cfg.supabasePublishable
  :null;
 let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false,playMode='fun',registrationOpen=false;
 const TOKEN_KEY='pubkviz_active_token_v1';
+const authRedirectUrl=()=>new URL('./',location.href).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(s){const el=$('status');if(el)el.textContent=s}
 function showAuthNotice(message,type='error'){
@@ -135,7 +136,7 @@ async function createProfile(){
   const button=$('create-profile');button.disabled=true;button.textContent='Vytvářím účet…';
   try{
    if(user?.is_anonymous){const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;user=null}
-   const {data,error}=await db.auth.signUp({email,password,options:{data:{nickname:name},emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'}});
+   const {data,error}=await db.auth.signUp({email,password,options:{data:{nickname:name},emailRedirectTo:'${authRedirectUrl()}'}});
    if(error)throw error;
    if(data.session&&data.user){
     user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{}
@@ -192,7 +193,7 @@ async function linkRecoveryEmail(){
  if(password!==confirm){$('recovery-status').textContent='Hesla se neshodují.';return}
  $('link-email').disabled=true;
  try{
-  const {data,error}=await db.auth.updateUser({email,password},{emailRedirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});
+  const {data,error}=await db.auth.updateUser({email,password},{emailRedirectTo:'${authRedirectUrl()}'});
   if(error)throw error;
   if(data?.user)user=data.user;
   renderAuthStatus();
@@ -226,7 +227,7 @@ async function requestPasswordReset(){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('restore-status').textContent='Nejdřív zadej e-mail.';return}
  $('forgot-password').disabled=true;
  try{
-  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:'https://mirekfrank28-creator.github.io/PUB-KVIZ/'});if(error)throw error;
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:'${authRedirectUrl()}'});if(error)throw error;
   $('restore-status').textContent='Pokud je e-mail registrovaný, poslali jsme odkaz pro obnovu hesla.';
  }catch(e){$('restore-status').textContent=friendlyError(e)}
  finally{$('forgot-password').disabled=false}
