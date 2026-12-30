@@ -671,3 +671,55 @@ as $function$
 $function$;
 revoke all on function public.pubkviz_search_players(text) from public;
 grant execute on function public.pubkviz_search_players(text) to anon,authenticated;
+
+-- 2026-12-30: Only email-confirmed, non-anonymous accounts earn leaderboard results.
+-- Guest sessions remain playable but are stored without player_id, so converting
+-- a guest account later cannot retroactively add trial games to the player's stats.
+create or replace function public.pubkviz_start(p_nickname text)
+returns jsonb language plpgsql security definer
+set search_path='public','extensions'
+as $function$
+declare v_token text; v_session uuid; v_count integer; v_uid uuid; v_player_id uuid;
+begin
+ v_uid:=auth.uid();
+ if v_uid is null then raise exception 'Nejdřív se přihlas nebo vytvoř hráčský profil.'; end if;
+ if p_nickname is null or char_length(trim(p_nickname)) not between 2 and 18 then raise exception 'Přezdívka musí mít 2 až 18 znaků.'; end if;
+ if not exists(select 1 from public.player_profiles where user_id=v_uid) then raise exception 'Nejdřív dokonči vytvoření hráčského profilu.'; end if;
+ if exists(select 1 from public.player_profiles where user_id=v_uid and nickname<>trim(p_nickname)) then raise exception 'Přezdívka nesouhlasí s profilem.'; end if;
+ select count(*) into v_count from public.question_bank where active;
+ if v_count<20 then raise exception 'V databázi není alespoň 20 aktivních otázek.'; end if;
+ select case when not u.is_anonymous and u.email_confirmed_at is not null then u.id else null end into v_player_id from auth.users u where u.id=v_uid;
+ v_token:=encode(gen_random_bytes(32),'hex');
+ insert into public.quiz_sessions(nickname,token_hash,round_id,player_id)
+ values(trim(p_nickname),encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex'),null,v_player_id)
+ returning id into v_session;
+ insert into public.session_questions(session_id,position,question_id)
+ select v_session,row_number() over(order by random()),id
+ from ((select id from public.question_bank where active and category='Malá násobilka' order by random() limit 3)
+ union all (select id from public.question_bank where active and category<>'Malá násobilka' order by random() limit 17)) selected_questions;
+ return jsonb_build_object('session_id',v_session,'session_token',v_token,'total_questions',20);
+end $function$;
+revoke all on function public.pubkviz_start(text) from public,anon;
+grant execute on function public.pubkviz_start(text) to authenticated;
+
+create or replace function public.pubkviz_leaderboard_period(p_period text)
+returns table(place bigint,nickname text,total_points bigint,quizzes_played bigint)
+language sql stable security definer set search_path=''
+as $function$
+with local_clock as (select now() at time zone 'Europe/Prague' as local_now),
+bounds as (
+ select case lower(p_period) when 'day' then date_trunc('day',local_now) when 'week' then date_trunc('week',local_now) when 'month' then date_trunc('month',local_now) when 'year' then date_trunc('year',local_now) else null end as start_local,
+ case lower(p_period) when 'day' then date_trunc('day',local_now)+interval '1 day' when 'week' then date_trunc('week',local_now)+interval '1 week' when 'month' then date_trunc('month',local_now)+interval '1 month' when 'year' then date_trunc('year',local_now)+interval '1 year' else null end as end_local from local_clock
+),
+totals as (
+ select p.nickname,coalesce(sum(s.total_points),0)::bigint as points,count(s.id)::bigint as games
+ from public.player_profiles p
+ join auth.users u on u.id=p.user_id and u.is_anonymous=false and u.email_confirmed_at is not null
+ cross join bounds b
+ left join public.quiz_sessions s on s.player_id=p.user_id and s.completed_at is not null and s.completed_at >= (b.start_local at time zone 'Europe/Prague') and s.completed_at < (b.end_local at time zone 'Europe/Prague')
+ where b.start_local is not null group by p.user_id,p.nickname
+)
+select row_number() over(order by points desc,games desc,nickname asc) as place,nickname,points as total_points,games as quizzes_played from totals order by points desc,games desc,nickname asc;
+$function$;
+revoke all on function public.pubkviz_leaderboard_period(text) from public;
+grant execute on function public.pubkviz_leaderboard_period(text) to anon,authenticated;
