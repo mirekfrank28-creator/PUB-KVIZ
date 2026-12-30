@@ -5,7 +5,7 @@ const cfg=window.PUBKVIZ_CONFIG||{};
 const db=window.supabase?.createClient&&cfg.supabaseUrl&&cfg.supabasePublishableKey
  ?window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
  :null;
-let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false,playMode='fun',registrationOpen=false;
+let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false,playMode='fun',registrationOpen=false,activeDuelId=null;
 const TOKEN_KEY='pubkviz_active_token_v1';
 const authRedirectUrl=()=>new URL('./',location.href).href;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -431,6 +431,54 @@ async function searchHallPlayers(query){
  }catch(e){box.innerHTML='<div class="player-search-message">Vyhledávání se nepodařilo: '+esc(friendlyError(e))+'</div>'}
 }
 
+async function launchDuelSession(sessionToken,duelId){
+ if(starting)return;
+ starting=true;activeDuelId=duelId;token=sessionToken;score=0;correct=0;
+ try{localStorage.setItem(TOKEN_KEY,token);localStorage.setItem('pubkviz_active_duel_v1',duelId)}catch{}
+ ensureGame();$('home')?.classList.add('hidden');$('game')?.classList.remove('hidden');document.body.classList.add('quiz-active');
+ say('Duel připraven. Hodně štěstí!');await showPreGameCountdown();await loadQuestion();
+ starting=false;
+}
+async function createDuel(rematchId=null){
+ const input=$('duel-opponent'),status=$('duel-create-status'),button=$('duel-challenge');
+ const nickname=String(input?.value||'').trim();
+ if(nickname.length<2){status.textContent='Zadej přezdívku soupeře.';return}
+ if(!user?.email||user.is_anonymous||!user.email_confirmed_at||!profile){status.textContent='Duel je dostupný po přihlášení k ověřenému účtu.';openAuthModal('login');return}
+ button.disabled=true;status.textContent='Odesílám výzvu a připravuji společný kvíz…';
+ try{
+  const {data,error}=await db.rpc('pubkviz_duel_create',{p_nickname:nickname,p_rematch_of:rematchId});
+  if(error)throw error;
+  status.textContent='Výzva odeslána. Začíná tvůj pokus!';
+  await refreshDuels();await launchDuelSession(data.session_token,data.duel_id);
+ }catch(e){status.textContent=friendlyError(e)}
+ finally{button.disabled=false}
+}
+async function refreshDuels(){
+ const box=$('duel-list');if(!box||!db||!user)return;
+ try{
+  const {data,error}=await db.rpc('pubkviz_duel_list');if(error)throw error;
+  if(!Array.isArray(data)||!data.length){box.innerHTML='<p class="hint">Zatím nemáš žádné duely. Zadej přezdívku soupeře a pošli první výzvu.</p>';return}
+  box.innerHTML=data.map(d=>{
+   const pending=d.status==='pending',done=d.status==='completed',accepted=d.status==='accepted';
+   const state=pending?(d.incoming?'Čeká na tvoje přijetí':'Čeká na soupeře'):done?'Vyhodnoceno':accepted?(d.my_done?'Čeká se na soupeře':'Čeká se na tebe'):'Odmítnuto';
+   const result=done?(Number(d.my_score)>Number(d.opponent_score)?'Výhra':Number(d.my_score)<Number(d.opponent_score)?'Prohra':'Remíza'):'';
+   return '<article class="duel-row"><div class="duel-row-top"><div><strong>⚔️ '+esc(d.opponent_nickname)+'</strong><small>'+state+'</small></div>'+(done?'<b class="duel-result">'+result+' · '+Number(d.my_score)+' : '+Number(d.opponent_score)+'</b>':'')+'</div><div class="duel-row-actions">'+(pending&&d.incoming?'<button type="button" class="primary" data-duel-accept="'+d.duel_id+'">Přijmout duel</button><button type="button" class="secondary" data-duel-decline="'+d.duel_id+'">Odmítnout</button>':'')+(accepted&&!d.my_done?'<button type="button" class="primary" data-duel-resume="'+d.duel_id+'">Odehrát duel</button>':'')+(done?'<button type="button" class="secondary" data-duel-detail="'+d.duel_id+'">Detail výsledku</button><button type="button" class="text-button" data-duel-rematch="'+d.duel_id+'" data-opponent="'+esc(d.opponent_nickname)+'">Odveta</button>':'')+'</div></article>';
+  }).join('');
+  box.querySelectorAll('[data-duel-accept]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {data,error}=await db.rpc('pubkviz_duel_accept',{p_duel_id:b.dataset.duelAccept});if(error)throw error;await refreshDuels();await launchDuelSession(data.session_token,data.duel_id)}catch(e){b.disabled=false;showAuthNotice(friendlyError(e),'error')}});
+  box.querySelectorAll('[data-duel-decline]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {error}=await db.rpc('pubkviz_duel_decline',{p_duel_id:b.dataset.duelDecline});if(error)throw error;await refreshDuels()}catch(e){b.disabled=false;showAuthNotice(friendlyError(e),'error')}});
+  box.querySelectorAll('[data-duel-resume]').forEach(b=>b.onclick=()=>showAuthNotice('Pokračování rozehraného duelu se připravuje. Zatím duel otevři po přijetí výzvy.','info'));
+  box.querySelectorAll('[data-duel-detail]').forEach(b=>b.onclick=()=>showDuelDetail(b.dataset.duelDetail));
+  box.querySelectorAll('[data-duel-rematch]').forEach(b=>b.onclick=()=>{input.value=b.dataset.opponent;createDuel(b.dataset.duelRematch)});
+ }catch(e){box.innerHTML='<p class="hint">Duely se nepodařilo načíst: '+esc(friendlyError(e))+'</p>'}
+}
+async function showDuelDetail(id){
+ const box=$('duel-list');try{
+  const {data,error}=await db.rpc('pubkviz_duel_detail',{p_duel_id:id});if(error)throw error;
+  const mine=data.mine.questions||[],opp=data.opponent.questions||[];
+  const items=mine.map((q,i)=>{const o=opp[i]||{},ok=q.chosen_index===q.correct_index,otherOk=o.chosen_index===q.correct_index;return '<div class="duel-detail-item"><b>'+q.position+'. '+esc(q.question)+'</b><small>Ty: '+(q.chosen_index==null?'Bez odpovědi':esc(q.options[q.chosen_index]))+' · '+(ok?'✓ správně':'✕ špatně')+'</small><small>'+esc($('duel-list')?.querySelector('.duel-row strong')?.textContent||'Soupeř')+': '+(o.chosen_index==null?'Bez odpovědi':esc(q.options[o.chosen_index]))+' · '+(otherOk?'✓ správně':'✕ špatně')+'</small></div>'}).join('');
+  box.innerHTML='<article class="duel-detail"><button type="button" class="text-button" id="duel-detail-back">← Zpět na duely</button><h3>Vyhodnocení duelu</h3><div class="duel-scoreline"><b>Ty '+data.mine.score+' b.</b><b>Soupeř '+data.opponent.score+' b.</b></div>'+items+'</article>';$('duel-detail-back').onclick=refreshDuels;
+ }catch(e){showAuthNotice(friendlyError(e),'error')}
+}
 function openPlayMode(){$('mode-dialog')?.classList.remove('hidden')}
 function closePlayMode(){$('mode-dialog')?.classList.add('hidden')}
 function beginFlow(){
@@ -717,6 +765,9 @@ async function init(){
  // Bind essential actions immediately; do not wait for Supabase or leaderboard requests.
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',openPlayMode);
+  $('duel-challenge')?.addEventListener('click',()=>createDuel());
+  $('duel-opponent')?.addEventListener('keydown',e=>{if(e.key==='Enter')createDuel()});
+  $('duel-refresh')?.addEventListener('click',refreshDuels);
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
  $('show-registration')?.addEventListener('click',()=>{
   registrationOpen=true;$('restore-box')?.classList.add('hidden');playMode='competition';openAuthModal('register');
@@ -740,7 +791,7 @@ async function init(){
    }
    setTimeout(async()=>{try{
     if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
-    await loadProfile();if(canUseFavorites())await loadFavoriteIds();else favoritePlayerIds=new Set();board();
+    await loadProfile();if(canUseFavorites())await loadFavoriteIds();else favoritePlayerIds=new Set();board();refreshDuels();
    }catch(e){say(friendlyError(e))}},0);
   }
  });
