@@ -530,7 +530,11 @@ function endToHome(message){
 function renderQuestion(q){
  if(!q||!Array.isArray(q.options)||q.options.length!==4||!q.question)throw new Error('Server vrátil neplatná data otázky.');
  locked=false;const position=Number(q.position)||1;
- $('game').innerHTML='<div class="quiz-head"><span>OTÁZKA '+position+' / 20</span><span id="seconds">5.0 s</span></div><div class="track"><div style="width:'+((position-1)*5)+'%"></div></div><div class="eyebrow">'+esc(q.category||'TOTÁLNÍ MIX')+'</div><div class="question-card"><h2>'+esc(q.question)+'</h2><div class="answers">'+q.options.map((a,n)=>'<button type="button" class="answer" data-n="'+n+'"><b>'+String.fromCharCode(65+n)+'.</b> '+esc(a)+'</button>').join('')+'</div></div><p class="hint">Odpověz rychle. Čas běží!</p>';
+ const flagMatch=String(q.question).match(/^([\u{1F1E6}-\u{1F1FF}]{2})\s*/u);
+ const flag=flagMatch?flagMatch[1]:'';
+ const questionText=flag?String(q.question).slice(flagMatch[0].length):q.question;
+ const flagMarkup=flag?'<div class="question-flag" role="img" aria-label="Vlajka ke kvízové otázce">'+flag+'</div>':'';
+ $('game').innerHTML='<div class="quiz-head"><span>OTÁZKA '+position+' / 20</span><span id="seconds">5.0 s</span></div><div class="track"><div style="width:'+((position-1)*5)+'%"></div></div><div class="eyebrow">'+esc(q.category||'TOTÁLNÍ MIX')+'</div>'+flagMarkup+'<div class="question-card"><h2>'+esc(questionText)+'</h2><div class="answers">'+q.options.map((a,n)=>'<button type="button" class="answer" data-n="'+n+'"><b>'+String.fromCharCode(65+n)+'.</b> '+esc(a)+'</button>').join('')+'</div></div><p class="hint">Odpověz rychle. Čas běží!</p>';
  $('game').querySelectorAll('.answer').forEach(b=>b.addEventListener('click',()=>submitAnswer(Number(b.dataset.n))));
  deadline=Date.now()+5000;stopClock();clock=setInterval(()=>{const ms=Math.max(0,deadline-Date.now());const timer=$('seconds');if(timer)timer.textContent=(ms/1000).toFixed(1)+' s';if(ms<=0){stopClock();submitAnswer(-1)}},50);
 }
