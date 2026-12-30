@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Export Supabase Auth users and every Storage bucket to a backup directory."""
-import json, os, pathlib, sys, time
+import hashlib, json, os, pathlib, sys, time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
@@ -67,7 +67,7 @@ for bucket in buckets:
                 target = bucket_dir / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(content)
-                manifest.append({"bucket": bucket_id, "path": rel, "bytes": len(content)})
+                manifest.append({"bucket": bucket_id, "path": rel, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()})
             if len(items) < 100:
                 break
             offset += len(items)
