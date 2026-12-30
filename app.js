@@ -445,6 +445,8 @@ function updateQuizCountdowns(){
  $('next-lock')?.classList.remove('hidden');
  const specialStart=pragueLocalToUtc(2027,1,17,12),specialEnd=pragueLocalToUtc(2027,1,18,0);
  const specialLive=now>=specialStart&&now<specialEnd;
+ const specialNotify=$('special-notify');
+ if(specialNotify)specialNotify.hidden=now>=specialStart;
  $('special-lock')?.classList.toggle('hidden',specialLive);
  if(now<specialStart){
   $('special-count-label').textContent='Začne za';
@@ -517,14 +519,13 @@ async function togglePush(requestedKind){
  if(isIosDevice()&&!isInstalledWebApp()){
   say('Na iPhonu nejdřív otevři Sdílet → Přidat na plochu. Pak spusť Mozkovnu z ikony na ploše a zapni zvoneček.');return;
  }
+ if(Notification.permission==='denied') {say('Upozornění máš v nastavení telefonu zakázaná. Povol je v nastavení Mozkovny.');return;}
+ const permissionPromise=Notification.permission==='default'?Notification.requestPermission():Promise.resolve(Notification.permission);
  const regPromise=navigator.serviceWorker.register('./sw.js',{scope:'./'});
- let permissionPromise=null;
  try{
   const reg=await regPromise;
   let subscription=await reg.pushManager.getSubscription();
   if(!subscription){
-   if(Notification.permission==='denied')throw new Error('Upozornění máš v nastavení telefonu zakázaná. Povol je v nastavení Mozkovny.');
-   permissionPromise=Notification.permission==='granted'?Promise.resolve('granted'):Notification.requestPermission();
    const permission=await permissionPromise;
    if(permission!=='granted')throw new Error('Bez povolení oznámení ti telefon upozornění posílat nebude.');
    const {publicKey}=await pushApi('config');
