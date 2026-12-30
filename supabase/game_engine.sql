@@ -445,3 +445,66 @@ as $function$
 $function$;
 revoke all on function public.pubkviz_leaderboard_period(text) from public;
 grant execute on function public.pubkviz_leaderboard_period(text) to anon, authenticated;
+
+ 
+-- 2026-12-30: max. 3 multiplication questions per quiz + player answer statistics.
+create or replace function public.pubkviz_start(p_nickname text)
+returns jsonb language plpgsql security definer
+set search_path=public,extensions as $function$
+declare v_token text; v_session uuid; v_count integer; v_uid uuid;
+begin
+ v_uid:=auth.uid();
+ if v_uid is null then raise exception 'Nejdřív se přihlas nebo vytvoř hráčský profil.'; end if;
+ if p_nickname is null or char_length(trim(p_nickname)) not between 2 and 18 then
+  raise exception 'Přezdívka musí mít 2 až 18 znaků.';
+ end if;
+ if not exists(select 1 from public.player_profiles where user_id=v_uid) then
+  raise exception 'Nejdřív dokonči vytvoření hráčského profilu.';
+ end if;
+ if exists(select 1 from public.player_profiles where user_id=v_uid and nickname<>trim(p_nickname)) then
+  raise exception 'Přezdívka nesouhlasí s profilem.';
+ end if;
+ select count(*) into v_count from public.question_bank where active;
+ if v_count<20 then raise exception 'V databázi není alespoň 20 aktivních otázek.'; end if;
+ v_token:=encode(gen_random_bytes(32),'hex');
+ insert into public.quiz_sessions(nickname,token_hash,round_id,player_id)
+ values(trim(p_nickname),encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex'),null,v_uid)
+ returning id into v_session;
+ insert into public.session_questions(session_id,position,question_id)
+ select v_session,row_number() over(order by random()),id
+ from (
+   (select id from public.question_bank where active and category='Malá násobilka' order by random() limit 3)
+   union all
+   (select id from public.question_bank where active and category<>'Malá násobilka' order by random() limit 17)
+ ) selected_questions;
+ return jsonb_build_object('session_id',v_session,'session_token',v_token,'total_questions',20);
+end
+$function$;
+revoke all on function public.pubkviz_start(text) from public,anon;
+grant execute on function public.pubkviz_start(text) to authenticated;
+
+create or replace function public.pubkviz_player_answer_stats()
+returns jsonb language sql stable security definer set search_path=''
+as $function$
+ with totals as (
+  select count(sq.question_id)::bigint as total_questions,
+         count(*) filter (
+           where sq.chosen_index is not null
+             and sq.chosen_index=coalesce(sq.display_correct_index,qb.correct_index)
+         )::bigint as correct_questions
+  from public.quiz_sessions s
+  join public.session_questions sq on sq.session_id=s.id
+  join public.question_bank qb on qb.id=sq.question_id
+  where s.player_id=(select auth.uid()) and s.completed_at is not null
+ )
+ select jsonb_build_object(
+  'total_questions',total_questions,
+  'correct_questions',correct_questions,
+  'wrong_questions',total_questions-correct_questions,
+  'success_rate',case when total_questions=0 then 0
+    else round(correct_questions::numeric*100/total_questions,1) end
+ )
+ from totals
+$function$;
+revoke all on function public.pubkviz_player_answer_stats() from public,anon;
+grant execute on function public.pubkviz_player_answer_stats() to authenticated;
