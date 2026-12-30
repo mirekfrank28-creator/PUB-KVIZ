@@ -791,7 +791,7 @@ async function init(){
  $('play')?.addEventListener('click',openPlayMode);
   $('duel-challenge')?.addEventListener('click',()=>createDuel());
   $('duel-opponent')?.addEventListener('keydown',e=>{if(e.key==='Enter')createDuel()});
-  $('duel-refresh')?.addEventListener('click',refreshDuels);
+  document.addEventListener('click',async event=>{const refreshButton=event.target?.closest?.('#duel-refresh');if(!refreshButton)return;event.preventDefault();event.stopPropagation();if(refreshButton.disabled)return;refreshButton.disabled=true;const original=refreshButton.textContent;refreshButton.textContent='Načítám…';try{if(!db)throw new Error('Databáze ještě není připravená. Obnov stránku a zkus to znovu.');if(!user)await ensureAuth();updateDuelAccess();await refreshDuels(true);}catch(error){showAuthNotice(friendlyError(error),'error')}finally{refreshButton.disabled=false;refreshButton.textContent=original;}});
   $('duel-login-button')?.addEventListener('click',()=>openAuthModal('login'));
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
  $('show-registration')?.addEventListener('click',()=>{
