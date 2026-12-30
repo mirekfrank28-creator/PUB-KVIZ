@@ -707,7 +707,7 @@ function setupNavigation(){
  document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-favorite-toggle]');if(b)toggleFavorite(b.dataset.favoriteToggle,b)});
  $('profile-friend-search-button')?.addEventListener('click',searchProfileFriends);
  $('profile-friend-search-input')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchProfileFriends()}});
- document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-player-search]');if(b)openPublicProfile(b.dataset.playerSearch)});
+ document.addEventListener('click',e=>{const b=e.target?.closest?.('#profile-friend-search-results [data-player-search], #profile-friends-list [data-player-search]');if(b)openPublicProfile(b.dataset.playerSearch)});
  updateQuizCountdowns();
  setInterval(updateQuizCountdowns,1000);
  updateBoardCountdown();setInterval(updateBoardCountdown,1000);
