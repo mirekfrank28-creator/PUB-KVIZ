@@ -35,8 +35,10 @@ async function userFromRequest(req: Request) {
 }
 async function setupKeys() {
   const existing = await admin.rpc("pubkviz_get_push_public_key");
+  if (existing.error) throw existing.error;
   if (existing.data) {
-    await admin.rpc("pubkviz_schedule_push_dispatch");
+    const scheduled = await admin.rpc("pubkviz_schedule_push_dispatch");
+    if (scheduled.error) throw scheduled.error;
     return existing.data as string;
   }
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -71,7 +73,9 @@ async function dispatch(req: Request) {
   const { data: privateKey, error: keyError } = await admin.rpc("pubkviz_get_push_private_key", { p_cron_secret: cronSecret });
   if (keyError || !privateKey) return json({ error: "Forbidden" }, 403);
 
-  webpush.setVapidDetails("https://github.com/mirekfrank28-creator/PUB-KVIZ", await admin.rpc("pubkviz_get_push_public_key").then(r => r.data), privateKey);
+  const { data: publicKey, error: publicKeyError } = await admin.rpc("pubkviz_get_push_public_key");
+  if (publicKeyError || !publicKey) return json({ error: "VAPID public key unavailable" }, 500);
+  webpush.setVapidDetails("https://github.com/mirekfrank28-creator/PUB-KVIZ", publicKey, privateKey);
 
   const now = new Date();
   const p = localParts(now);
