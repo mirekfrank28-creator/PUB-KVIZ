@@ -875,3 +875,19 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
 /* Duel challenge action in public player profile */
 .public-duel-challenge{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:8px 8px 0 0;padding:8px 14px;border:1px solid rgba(216,255,85,.48);border-radius:12px;background:rgba(216,255,85,.12);color:var(--lime,#d8ff55);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .public-duel-challenge:disabled{opacity:.65;cursor:wait}
+
+/* Favorite-player duel picker */
+.duel-favorites{margin:14px 0 18px;padding:12px 14px;border:1px solid rgba(148,163,184,.2);border-radius:13px;background:rgba(12,21,34,.38)}
+.duel-favorites summary{cursor:pointer;color:var(--lime,#d5ff43);font-weight:800;list-style:none}
+.duel-favorites summary::-webkit-details-marker{display:none}
+.duel-favorites summary:after{content:"＋";float:right}
+.duel-favorites[open] summary:after{content:"−"}
+#duel-favorites-list{display:grid;gap:7px;margin-top:12px}
+.duel-favorite-player{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid rgba(148,163,184,.18);border-radius:10px;background:rgba(255,255,255,.035);color:inherit;text-align:left;cursor:pointer}
+.duel-favorite-player .avatar-photo,.duel-favorite-player img{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover}
+.duel-favorite-player span{flex:1;font-weight:750}
+.duel-favorite-player b{color:var(--lime,#d5ff43);font-size:12px}
+.duel-favorite-confirm{margin-top:12px;padding:12px;border:1px solid rgba(214,255,67,.3);border-radius:11px;background:rgba(214,255,67,.06)}
+.duel-favorite-confirm p{margin:0 0 10px;font-weight:750}
+.duel-favorite-confirm-actions{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.duel-favorite-confirm .primary{margin:0}
