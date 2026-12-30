@@ -686,3 +686,32 @@ body.quiz-active #game>.quiz{
     padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
   }
 }
+
+
+/* Hall of Fame lives exclusively in its own navigation view */
+body:not(.hall-view) #hall{display:none!important}
+body.hall-view #home,
+body.hall-view #profile-page,
+body.hall-view .stats{display:none!important}
+body.hall-view #hall{display:block!important;max-width:760px;margin:12px auto 28px;padding:clamp(16px,3vw,24px)}
+body.hall-view #hall .section-head{align-items:center;gap:12px}
+body.hall-view #hall .section-head h2{font-size:clamp(27px,6vw,36px);margin:3px 0}
+body.hall-view #hall .hall-tabs{margin:14px 0 10px}
+body.hall-view #hall .board-sort{display:grid;grid-template-columns:1fr;gap:7px;margin:10px 0}
+body.hall-view #hall .board-sort-btn{min-height:42px;padding:9px 12px;border-radius:10px;font-size:14px;background:#111b2a;color:var(--muted);border:1px solid var(--line)}
+body.hall-view #hall .board-sort-btn.active{background:rgba(216,255,85,.13);border-color:rgba(216,255,85,.5);color:var(--lime)}
+body.hall-view #hall .private-tag-search{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(17,27,42,.55)}
+body.hall-view #hall .private-tag-search label{font-size:15px;margin-bottom:8px}
+body.hall-view #hall .private-tag-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+body.hall-view #hall .private-tag-search-row input{margin:0;min-width:0;height:46px;font-size:15px}
+body.hall-view #hall .private-tag-search-row button{width:auto;min-width:92px;margin:0;min-height:46px;padding:0 14px}
+body.hall-view #hall .private-tag-search small{display:block;margin-top:8px;line-height:1.45}
+body.hall-view #hall .board-reset-countdown{margin:12px 0;padding:12px 14px}
+body.hall-view #hall .podium{gap:7px;margin:16px 0}
+body.hall-view #hall .podium-place{min-width:0;padding:12px 6px}
+body.hall-view #hall .board-heading{margin-top:18px}
+@media(max-width:600px){
+ body.hall-view #hall{margin:8px 0 20px;padding:16px}
+ body.hall-view #hall .private-tag-search-row{grid-template-columns:1fr}
+ body.hall-view #hall .private-tag-search-row button{width:100%}
+}
