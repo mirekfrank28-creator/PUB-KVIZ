@@ -3,6 +3,8 @@
 import io
 import json
 import pathlib
+import time
+import urllib.error
 import urllib.request
 from PIL import Image, ImageOps
 
@@ -24,9 +26,30 @@ items = [
   (691, "https://commons.wikimedia.org/wiki/Special:FilePath/Evening%20view%20of%20Angkor%20Wat%20Temple%2C%20Angkor%2C%20Cambodia.jpg"),
 ]
 for question_id, url in items:
-    request = urllib.request.Request(url, headers={"User-Agent": "MOZKOVNA-Quiz/1.0 (photo asset build)"})
-    with urllib.request.urlopen(request, timeout=45) as response:
-        raw = response.read(20 * 1024 * 1024 + 1)
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "MOZKOVNA/1.0 (public quiz photo asset builder; https://mozkovna.pages.dev/)",
+            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        },
+    )
+    raw = None
+    for attempt in range(6):
+        try:
+            # Commons asks clients to avoid burst traffic; space requests out.
+            time.sleep(2.5)
+            with urllib.request.urlopen(request, timeout=60) as response:
+                raw = response.read(20 * 1024 * 1024 + 1)
+            break
+        except urllib.error.HTTPError as error:
+            if error.code != 429 or attempt == 5:
+                raise
+            retry_after = error.headers.get("Retry-After")
+            wait = int(retry_after) if retry_after and retry_after.isdigit() else 8 * (attempt + 1)
+            print(f"Wikimedia rate limit for {question_id}; waiting {wait}s before retry.")
+            time.sleep(wait)
+    if raw is None:
+        raise RuntimeError(f"Could not download image for question {question_id}")
     if len(raw) > 20 * 1024 * 1024:
         raise RuntimeError(f"Image for question {question_id} exceeds 20 MB")
     try:
