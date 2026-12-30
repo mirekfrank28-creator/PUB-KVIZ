@@ -852,3 +852,9 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
 .duel-detail-item{padding:12px 0}
 .duel-detail-item>b{display:block;text-align:center;line-height:1.45}
 @media(max-width:430px){.duel-player-answer{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.duel-player-name{grid-column:1}.duel-answer-choice{grid-column:1;grid-row:2}.duel-answer-result{grid-column:2;grid-row:1/3}}
+
+
+/* Player avatars in duel review */
+.duel-player-name{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.duel-player-avatar{width:25px;height:25px;min-width:25px;height:25px;object-fit:cover;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-size:17px;border:1px solid rgba(255,255,255,.2)}
+.duel-player-avatar.avatar-emoji{background:rgba(255,255,255,.08)}
