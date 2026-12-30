@@ -504,3 +504,5 @@ body.quiz-result-active #game #back{position:fixed;z-index:100;left:50%;bottom:c
 .notify-toggle{display:flex;align-items:center;justify-content:center;width:100%;min-height:42px;margin:12px 0 2px;padding:10px 12px;border:1px solid rgba(216,255,85,.48);border-radius:11px;background:rgba(216,255,85,.08);color:#eaf0f8;font-size:12px;font-weight:850;cursor:pointer}
 .notify-toggle.is-enabled{background:rgba(216,255,85,.2);border-color:#d8ff55;color:#e3ff8a}
 .notify-toggle:active{transform:scale(.99)}
+
+.notify-toggle[hidden]{display:none}
