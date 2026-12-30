@@ -660,3 +660,10 @@ body.quiz-active .quiz-head #seconds{
 .avatar-upload input::file-selector-button{margin:0 8px 0 0}
 .avatar-upload .text-button{justify-self:center;text-align:center}
 #profile-home{scroll-margin-top:88px}
+
+
+/* Photo-based landmark questions */
+.question-image-wrap{margin:0 0 18px;overflow:hidden;border-radius:16px;background:#0d1726;border:1px solid var(--border,#334155)}
+.question-image{display:block;width:100%;max-height:360px;min-height:180px;object-fit:cover}
+.question-image-wrap figcaption{padding:7px 10px;font-size:12px;color:#9aa9bd;text-align:right}
+.question-image-wrap figcaption a{color:inherit;text-decoration:underline}
