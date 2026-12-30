@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Download and optimize landmark quiz photos into same-origin static assets."""
+"""Build optimized same-origin WebP assets from Wikimedia Commons photos."""
 import io
 import json
 import pathlib
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from PIL import Image, ImageOps
 
@@ -12,46 +13,63 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "landmarks"
 OUT.mkdir(parents=True, exist_ok=True)
 items = [
-  (680, "https://commons.wikimedia.org/wiki/Special:FilePath/Prague%20-%20Prague%20Castle.jpg"),
-  (681, "https://commons.wikimedia.org/wiki/Special:FilePath/Prag%2C%20Karlsbr%C3%BCcke%20--%202019%20--%206694.jpg"),
-  (682, "https://commons.wikimedia.org/wiki/Special:FilePath/Eiffel%20Tower%2001.jpg"),
-  (683, "https://commons.wikimedia.org/wiki/Special:FilePath/Colosseo%20-%20panoramica%20-%20Scuba%20Beer.jpg"),
-  (684, "https://commons.wikimedia.org/wiki/Special:FilePath/Taj-Mahal.jpg"),
-  (685, "https://commons.wikimedia.org/wiki/Special:FilePath/Great%20Pyramid%20Giza.jpg"),
-  (686, "https://commons.wikimedia.org/wiki/Special:FilePath/Stonehenge_Closeup.jpg"),
-  (687, "https://commons.wikimedia.org/wiki/Special:FilePath/Great_wall_of_china-mutianyu_4.JPG"),
-  (688, "https://commons.wikimedia.org/wiki/Special:FilePath/Bigben.jpg"),
-  (689, "https://commons.wikimedia.org/wiki/Special:FilePath/Parthenon.jpg"),
-  (690, "https://commons.wikimedia.org/wiki/Special:FilePath/MC%20Sydney%20Opera%20House.jpg"),
-  (691, "https://commons.wikimedia.org/wiki/Special:FilePath/Evening%20view%20of%20Angkor%20Wat%20Temple%2C%20Angkor%2C%20Cambodia.jpg"),
+    (680, "Prague - Prague Castle.jpg"),
+    (681, "Prag, Karlsbrücke -- 2019 -- 6694.jpg"),
+    (682, "Eiffel Tower 01.jpg"),
+    (683, "Colosseo - panoramica - Scuba Beer.jpg"),
+    (684, "Taj-Mahal.jpg"),
+    (685, "Great Pyramid Giza.jpg"),
+    (686, "Stonehenge_Closeup.jpg"),
+    (687, "Great_wall_of_china-mutianyu_4.JPG"),
+    (688, "Bigben.jpg"),
+    (689, "Parthenon.jpg"),
+    (690, "MC Sydney Opera House.jpg"),
+    (691, "Evening view of Angkor Wat Temple, Angkor, Cambodia.jpg"),
 ]
-for question_id, url in items:
-    request = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "MOZKOVNA/1.0 (public quiz photo asset builder; https://mozkovna.pages.dev/)",
-            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        },
-    )
-    raw = None
+headers = {
+    "User-Agent": "MOZKOVNA/1.0 (public quiz photo asset builder; https://mozkovna.pages.dev/)",
+    "Accept": "application/json,image/*,*/*;q=0.8",
+}
+
+def get_bytes(url, limit):
+    request = urllib.request.Request(url, headers=headers)
     for attempt in range(6):
         try:
-            # Commons asks clients to avoid burst traffic; space requests out.
-            time.sleep(2.5)
             with urllib.request.urlopen(request, timeout=60) as response:
-                raw = response.read(20 * 1024 * 1024 + 1)
-            break
+                data = response.read(limit + 1)
+            if len(data) > limit:
+                raise RuntimeError(f"Download exceeded {limit} bytes: {url}")
+            return data
         except urllib.error.HTTPError as error:
             if error.code != 429 or attempt == 5:
                 raise
             retry_after = error.headers.get("Retry-After")
             wait = int(retry_after) if retry_after and retry_after.isdigit() else 8 * (attempt + 1)
-            print(f"Wikimedia rate limit for {question_id}; waiting {wait}s before retry.")
+            print(f"Wikimedia rate limit; waiting {wait}s before retry.")
             time.sleep(wait)
-    if raw is None:
-        raise RuntimeError(f"Could not download image for question {question_id}")
-    if len(raw) > 20 * 1024 * 1024:
-        raise RuntimeError(f"Image for question {question_id} exceeds 20 MB")
+    raise RuntimeError(f"Download failed: {url}")
+
+# Resolve all file names in one Commons API request rather than issuing a
+# burst of Special:FilePath redirects.
+titles = "|".join("File:" + name for _, name in items)
+api = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
+    "action": "query", "format": "json", "prop": "imageinfo",
+    "iiprop": "url", "iiurlwidth": "1280", "titles": titles,
+})
+metadata = json.loads(get_bytes(api, 2_000_000))
+resolved = {}
+for page in metadata.get("query", {}).get("pages", {}).values():
+    info = page.get("imageinfo") or []
+    if info:
+        resolved[page["title"]] = info[0].get("thumburl") or info[0].get("url")
+
+for question_id, filename in items:
+    title = "File:" + filename
+    url = resolved.get(title)
+    if not url:
+        raise RuntimeError(f"Wikimedia Commons has no image for {title}")
+    time.sleep(1.0)
+    raw = get_bytes(url, 20 * 1024 * 1024)
     try:
         image = Image.open(io.BytesIO(raw))
         image = ImageOps.exif_transpose(image).convert("RGB")
@@ -59,7 +77,7 @@ for question_id, url in items:
         target = OUT / f"{question_id}.webp"
         image.save(target, "WEBP", quality=78, method=6)
     except Exception as exc:
-        raise RuntimeError(f"Invalid image for question {question_id}: {url}") from exc
+        raise RuntimeError(f"Invalid image for question {question_id}: {title}") from exc
     if target.stat().st_size > 450_000:
         raise RuntimeError(f"Optimized image for question {question_id} is unexpectedly large")
     print(f"{target.relative_to(ROOT)}: {target.stat().st_size} bytes")
