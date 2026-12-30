@@ -102,11 +102,11 @@ Náhrady jsou možnosti, nikoli již připravené nebo otestované migrace.
 - Workflow: `.github/workflows/backup.yml`.
 - Exportní skript: `scripts/backup-supabase-assets.py`.
 - Plán: denně ve 03:17 UTC a ruční spuštění přes GitHub Actions.
-- Exportuje PostgreSQL schéma `public` včetně dat, seznam uživatelů Supabase Auth a soubory ze všech Storage bucketů.
+- Exportuje PostgreSQL schéma `public` včetně dat, uživatelské záznamy dostupné přes Supabase Auth Admin API a soubory ze všech Storage bucketů. Nejde o garantovaný přenos hesel nebo kompletního interního stavu Auth; při migraci může být nutné resetovat hesla.
 - Vytvoří šifrovaný archiv AES-256-CBC/PBKDF2 a uloží ho jako GitHub Actions artifact na 30 dní.
 - Workflow nejprve ověřuje, že archiv jde dešifrovat a přečíst jako tar archiv.
 - Workflow ještě není aktivně funkční, dokud vlastník repozitáře nenastaví požadované GitHub Actions secrets.
-- Toto ověření archivu není plný test obnovy do Supabase. Plný restore test se musí provést v odděleném projektu.
+- Toto ověření archivu není plný test obnovy do Supabase. Plný restore test se musí provést v odděleném projektu; viz `BACKUP_RESTORE.md`.
 
 ### Povinné GitHub Actions secrets
 Nastavit v GitHub → Settings → Secrets and variables → Actions → New repository secret:
