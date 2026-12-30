@@ -489,6 +489,12 @@ async function showDuelDetail(id){
   box.innerHTML='<article class="duel-detail"><button type="button" class="text-button" id="duel-detail-back">← Zpět na duely</button><h3>Vyhodnocení duelu</h3><div class="duel-scoreline"><b>Ty '+data.mine.score+' b.</b><b>Soupeř '+data.opponent.score+' b.</b></div>'+items+'</article>';$('duel-detail-back').onclick=()=>{duelDetailOpen=false;refreshDuels(true)};
  }catch(e){duelDetailOpen=false;showAuthNotice(friendlyError(e),'error')}
 }
+function updateDuelAccess(){
+ const allowed=!!(user?.email&&!user?.is_anonymous&&user?.email_confirmed_at);
+ document.body.classList.toggle('duel-locked',!allowed);
+ const gate=$('duel-login-gate');if(gate)gate.setAttribute('aria-hidden',String(allowed));
+ if(allowed)refreshDuels();
+}
 function openPlayMode(){$('mode-dialog')?.classList.remove('hidden')}
 function closePlayMode(){$('mode-dialog')?.classList.add('hidden')}
 function beginFlow(){
@@ -778,6 +784,7 @@ async function init(){
   $('duel-challenge')?.addEventListener('click',()=>createDuel());
   $('duel-opponent')?.addEventListener('keydown',e=>{if(e.key==='Enter')createDuel()});
   $('duel-refresh')?.addEventListener('click',refreshDuels);
+  $('duel-login-button')?.addEventListener('click',()=>openAuthModal('login'));
  $('forgot-password')?.addEventListener('click',requestPasswordReset);
  $('show-registration')?.addEventListener('click',()=>{
   registrationOpen=true;$('restore-box')?.classList.add('hidden');playMode='competition';openAuthModal('register');
@@ -794,7 +801,7 @@ async function init(){
  board().catch(()=>{});
  db.auth.onAuthStateChange((event,session)=>{
   if(session?.user){
-   user=session.user;
+   user=session.user;updateDuelAccess();
    if(event==='PASSWORD_RECOVERY'){
     $('restore-box')?.classList.remove('hidden');$('password-recovery')?.classList.remove('hidden');
     $('restore-status').textContent='Zadej nové heslo.';openAuthModal('login');
@@ -807,10 +814,12 @@ async function init(){
  });
  try{
   await ensureAuth();
+  updateDuelAccess();
   if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
   await loadProfile();
   if(canUseFavorites())await loadFavoriteIds();
   await refreshDuels();
+  updateDuelAccess();
   window.setInterval(()=>{if(document.visibilityState==='visible'&&!duelDetailOpen)refreshDuels()},20000);
   clearTimeout(initStatusTimer);
   say('Připojeno k hernímu serveru.');
