@@ -357,7 +357,7 @@ async function loadPrivateTags(){
  const input=$('profile-private-tags');if(input)input.value=privateTags.join(', ');
 }
 function normalizePrivateTags(value){
- const items=String(value||'').split(/[,,;\\n]+/).map(x=>x.trim().replace(/^#+/,'').toLowerCase()).filter(Boolean);
+ const items=String(value||'').split(/[,;\n]+/).map(x=>x.trim().replace(/^#+/,'').toLowerCase()).filter(Boolean);
  const unique=[...new Set(items)];
  if(unique.length>10)throw new Error('Můžeš mít maximálně 10 hashtagů.');
  for(const tag of unique)if(!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(tag))throw new Error('Hashtag "'+tag+'" musí mít 2–32 znaků: písmena bez diakritiky, čísla, _ nebo -.');
