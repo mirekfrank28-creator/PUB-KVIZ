@@ -851,6 +851,9 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
 .duel-answer-result.is-wrong{color:#ff737d}
 .duel-detail-item{padding:12px 0}
 .duel-detail-item>b{display:block;text-align:center;line-height:1.45}
+.duel-correct-answer{display:flex;flex-direction:column;gap:4px;margin:9px 0 2px;padding:10px 12px;border:1px solid rgba(101,223,145,.32);border-radius:9px;background:rgba(38,120,75,.13)}
+.duel-correct-answer span{font-size:10px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;color:#65df91}
+.duel-correct-answer strong{font-size:13px;line-height:1.4;color:#e8fff0}
 @media(max-width:430px){.duel-player-answer{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.duel-player-name{grid-column:1}.duel-answer-choice{grid-column:1;grid-row:2}.duel-answer-result{grid-column:2;grid-row:1/3}}
 
 
