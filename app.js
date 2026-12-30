@@ -545,7 +545,7 @@ function setupNavigation(){
   nav.forEach(x=>x.classList.toggle('active',x===button));
   if(button.dataset.view==='profile'){
    nicknameStep=false;renderAccount();
-   if(profile){document.body.classList.remove('hall-view');$('home')?.classList.add('hidden');$('hall')?.classList.add('hidden');document.querySelector('.stats')?.classList.add('hidden');$('profile-page')?.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth');}
+   if(profile){document.body.classList.remove('hall-view');$('home')?.classList.add('hidden');$('hall')?.classList.add('hidden');document.querySelector('.stats')?.classList.add('hidden');$('profile-page')?.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
    else{openAuthModal('login');}
   }else if(button.dataset.view==='hall'){
    $('profile-page')?.classList.add('hidden');$('home')?.classList.add('hidden');document.querySelector('.stats')?.classList.add('hidden');$('hall')?.classList.remove('hidden');document.body.classList.add('hall-view');window.scrollTo({top:0,behavior:'smooth'});
