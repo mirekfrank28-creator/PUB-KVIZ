@@ -80,7 +80,7 @@ async function dispatch(req: Request) {
   const now = new Date();
   const p = localParts(now);
   const hour = Number(p.hour), minute = Number(p.minute);
-  if (minute !== 0 || ![0, 12].includes(hour)) return json({ skipped: true, reason: "Not a quiz release time" });
+  if (minute > 1 || ![0, 12].includes(hour)) return json({ skipped: true, reason: "Not a quiz release time" });
 
   const dateKey = `${p.year}-${p.month}-${p.day}`;
   const releases: Array<{ kind: "morning" | "afternoon" | "special"; title: string; body: string }> = [];
