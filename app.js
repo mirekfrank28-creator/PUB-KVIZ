@@ -185,14 +185,20 @@ async function loadHistory(){
  const {data,error}=await db.from('quiz_sessions').select('id,created_at,completed_at,total_points,correct_count').eq('player_id',user.id).eq('is_duel',false).not('completed_at','is',null).order('completed_at',{ascending:false}).limit(50);
  if(error){el.textContent=friendlyError(error);return}
  const rows=data||[];
- const [{data:pub,error:pubError},{data:answers,error:answersError},{data:closedPlaces,error:placesError}]=await Promise.all([
+ const [{data:pub,error:pubError},{data:answers,error:answersError},{data:closedPlaces,error:placesError},{data:duels,error:duelsError}]=await Promise.all([
   db.rpc('pubkviz_public_profile_by_nickname',{p_nickname:profile.nickname}),
   db.rpc('pubkviz_player_answer_stats'),
-  db.rpc('pubkviz_player_closed_best_places')
+  db.rpc('pubkviz_player_closed_best_places'),
+  db.rpc('pubkviz_duel_list')
  ]);
  if(pubError)throw pubError;
  if(answersError)throw answersError;
  if(placesError)throw placesError;
+ if(duelsError)throw duelsError;
+ const completedDuels=(Array.isArray(duels)?duels:[]).filter(d=>d.status==='completed'&&d.my_score!=null&&d.opponent_score!=null);
+ const duelWins=completedDuels.filter(d=>Number(d.my_score)>Number(d.opponent_score)).length;
+ const duelLosses=completedDuels.filter(d=>Number(d.my_score)<Number(d.opponent_score)).length;
+ const duelWinRate=completedDuels.length?Math.round(duelWins/completedDuels.length*100):0;
  const totalQuestions=Number(answers?.total_questions||0);
  const correctQuestions=Number(answers?.correct_questions||0);
  const wrongQuestions=Number(answers?.wrong_questions||0);
@@ -208,7 +214,10 @@ async function loadHistory(){
   '<div><b>'+placeLabel(closedPlaces?.day)+'</b><small>nejlepší umístění · den</small></div>'+
   '<div><b>'+placeLabel(closedPlaces?.week)+'</b><small>nejlepší umístění · týden</small></div>'+
   '<div><b>'+placeLabel(closedPlaces?.month)+'</b><small>nejlepší umístění · měsíc</small></div>'+
-  '<div><b>'+placeLabel(closedPlaces?.year)+'</b><small>nejlepší umístění · rok</small></div>';
+  '<div><b>'+placeLabel(closedPlaces?.year)+'</b><small>nejlepší umístění · rok</small></div>'+
+  '<div><b>'+duelWins.toLocaleString('cs-CZ')+'</b><small>vyhrané duely</small></div>'+
+  '<div><b>'+duelLosses.toLocaleString('cs-CZ')+'</b><small>prohrané duely</small></div>'+
+  '<div><b>'+duelWinRate.toLocaleString('cs-CZ')+' %</b><small>úspěšnost duelů</small></div>';
  if(!rows.length){el.innerHTML='<p class="hint">Zatím nemáš dokončený žádný kvíz.</p>';return}
  el.innerHTML=rows.map((r,i)=>'<button class="history-row" data-id="'+r.id+'"><span><b>'+new Date(r.completed_at).toLocaleDateString('cs-CZ')+'</b><small>'+new Date(r.completed_at).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+' · '+r.correct_count+'/20 správně</small></span><strong>'+Number(r.total_points).toLocaleString('cs-CZ')+' b.</strong></button>').join('');
  el.querySelectorAll('.history-row').forEach(b=>b.addEventListener('click',()=>showPastResult(b.dataset.id)));
