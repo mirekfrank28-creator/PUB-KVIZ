@@ -11,7 +11,7 @@ ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "backup")
 ROOT.mkdir(parents=True, exist_ok=True)
 HEADERS = {"apikey": KEY, "Authorization": f"Bearer {KEY}"}
 
-def request(url, method="GET", body=None):
+def request(url, method="GET", body=None, expect_json=True):
     data = None if body is None else json.dumps(body).encode()
     headers = dict(HEADERS)
     if data is not None:
@@ -20,7 +20,7 @@ def request(url, method="GET", body=None):
     with urlopen(req, timeout=90) as response:
         raw = response.read()
         content_type = response.headers.get("Content-Type", "")
-        if "json" in content_type:
+        if expect_json and "json" in content_type:
             return json.loads(raw.decode())
         return raw
 
@@ -63,10 +63,16 @@ for bucket in buckets:
                     walk(rel)
                     continue
                 encoded = "/".join(quote(part, safe="") for part in rel.split("/"))
-                content = request(f"{BASE}/storage/v1/object/{quote(bucket_id, safe='')}/{encoded}")
+                content = request(
+                    f"{BASE}/storage/v1/object/{quote(bucket_id, safe='')}/{encoded}",
+                    expect_json=False,
+                )
                 target = bucket_dir / rel
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(content)
+                resolved_target = target.resolve()
+                if not resolved_target.is_relative_to(bucket_dir.resolve()):
+                    raise RuntimeError(f"Unsafe Storage object path rejected: {bucket_id}/{rel}")
+                resolved_target.parent.mkdir(parents=True, exist_ok=True)
+                resolved_target.write_bytes(content)
                 manifest.append({"bucket": bucket_id, "path": rel, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()})
             if len(items) < 100:
                 break
