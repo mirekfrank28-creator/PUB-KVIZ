@@ -1,0 +1,81 @@
+name: Mozkovna encrypted backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mozkovna-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          for name in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY BACKUP_ENCRYPTION_PASSPHRASE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Export database, Auth users and Storage
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          pg_dump --no-owner --no-acl --format=custom --schema=public \
+            --file=backup/public-database.dump "$SUPABASE_DB_URL"
+          python3 scripts/backup-supabase-assets.py backup
+          cp ARCHITECTURE.md backup/ARCHITECTURE.md
+          cp supabase/schema.sql backup/schema-reference.sql
+          cp -R supabase/migrations backup/migrations
+          printf '{"commit":"%s","created_at_utc":"%s"}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" > backup/source-reference.json
+
+      - name: Encrypt complete backup archive
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          tar -czf mozkovna-backup.tar.gz backup
+          openssl enc -aes-256-cbc -pbkdf2 -salt \
+            -in mozkovna-backup.tar.gz -out mozkovna-backup.tar.gz.enc \
+            -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+          test -s mozkovna-backup.tar.gz.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -in mozkovna-backup.tar.gz.enc \
+            -out /tmp/mozkovna-backup-check.tar.gz \
+            -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+          tar -tzf /tmp/mozkovna-backup-check.tar.gz >/dev/null
+          sha256sum mozkovna-backup.tar.gz.enc > mozkovna-backup.tar.gz.enc.sha256
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mozkovna-encrypted-backup-${{ github.run_id }}
+          path: |
+            mozkovna-backup.tar.gz.enc
+            mozkovna-backup.tar.gz.enc.sha256
+          retention-days: 30
+          if-no-files-found: error
