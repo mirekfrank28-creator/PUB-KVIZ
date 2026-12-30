@@ -483,9 +483,10 @@ async function refreshDuels(force=false){
 }
 async function showDuelDetail(id){
  const box=$('duel-list');duelDetailOpen=true;try{
-  const {data,error}=await db.rpc('pubkviz_duel_detail',{p_duel_id:id});if(error)throw error;
+  const [{data,error},{data:players, error:playersError}]=await Promise.all([db.rpc('pubkviz_duel_detail',{p_duel_id:id}),db.rpc('pubkviz_duel_players',{p_duel_id:id})]);if(error)throw error;if(playersError)throw playersError;
   const mine=data.mine.questions||[],opp=data.opponent.questions||[];
-  const opponentName=String($('duel-list')?.querySelector('.duel-row strong')?.textContent||'Soupeř').replace(/^⚔️\\s*/, '').replace(/\\s+·.*$/,'').trim()||'Soupeř';
+  const minePlayer=players?.mine||{nickname:profile?.nickname||'Ty',avatar:profile?.avatar||'🍺',avatar_url:profile?.avatar_url||null};
+  const opponentPlayer=players?.opponent||{nickname:'Soupeř',avatar:'🍺',avatar_url:null};
   const resultMark=(ok)=>'<span class="duel-answer-result '+(ok?'is-correct':'is-wrong')+'">'+(ok?'✓ Správně':'✕ Špatně')+'</span>';
   const items=mine.map((q,i)=>{const o=opp[i]||{},ok=q.chosen_index!=null&&q.chosen_index===q.correct_index,otherOk=o.chosen_index!=null&&o.chosen_index===q.correct_index;return '<div class="duel-detail-item"><b>'+q.position+'. '+esc(q.question)+'</b><div class="duel-player-answer"><span class="duel-player-name">🧑 Ty</span><span class="duel-answer-choice">'+(q.chosen_index==null?'Bez odpovědi':esc(q.options[q.chosen_index]))+'</span>'+resultMark(ok)+'</div><div class="duel-player-answer"><span class="duel-player-name">⚔️ '+esc(opponentName)+'</span><span class="duel-answer-choice">'+(o.chosen_index==null?'Bez odpovědi':esc(q.options[o.chosen_index]))+'</span>'+resultMark(otherOk)+'</div></div>'}).join('');
   box.innerHTML='<article class="duel-detail"><button type="button" class="text-button" id="duel-detail-back">← Zpět na duely</button><h3>Vyhodnocení duelu</h3><div class="duel-scoreline"><b>Ty '+data.mine.score+' b.</b><b>Soupeř '+data.opponent.score+' b.</b></div>'+items+'</article>';$('duel-detail-back').onclick=()=>{duelDetailOpen=false;refreshDuels(true)};
