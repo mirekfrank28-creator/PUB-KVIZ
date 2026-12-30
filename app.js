@@ -810,6 +810,8 @@ async function init(){
   if(target){event.preventDefault();restoreAccount();}
  });
  ensureGame();
+ // Remove an accidental literal backslash+n text node left between duel sections.
+ document.querySelectorAll('#duel-panel *').forEach(element=>element.childNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE&&node.nodeValue.trim()===String.fromCharCode(92,110))node.remove()}));
  setupNavigation();
 
  // Bind essential actions immediately; do not wait for Supabase or leaderboard requests.
