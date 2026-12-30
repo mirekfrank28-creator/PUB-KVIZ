@@ -319,7 +319,7 @@ async function board(period='day',sort=boardSort){
   if(error)throw error;
   if(!Array.isArray(data))throw new Error('Server vrátil neplatná data žebříčku.');
   let rows=data;
-  if(favoritesOnly){await loadFavoriteIds();rows=rows.filter(p=>favoritePlayerIds.has(p.user_id))}
+  if(favoritesOnly){await loadFavoriteIds();rows=rows.filter(p=>favoritePlayerIds.has(p.user_id)||p.user_id===user?.id)}
   $('favorites-filter')?.classList.toggle('active',favoritesOnly);
   $('favorites-filter')?.setAttribute('aria-pressed',String(favoritesOnly));
   const score=p=>sort==='quizzes'?Number(p.quizzes_played).toLocaleString('cs-CZ')+' kvízů':sort==='average'?Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz':Number(p.total_points).toLocaleString('cs-CZ')+' b.';
