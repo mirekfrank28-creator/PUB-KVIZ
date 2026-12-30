@@ -576,3 +576,6 @@ body.quiz-active .quiz-head #seconds{
   margin:0;
   box-shadow:0 4px 18px #0008;
 }
+/* Floating close control for long answer-history detail */
+.past-detail #close-past{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:10020;width:auto;max-width:none;min-width:132px;min-height:50px;margin:0;padding:0 20px;border:1px solid rgba(216,255,85,.55);border-radius:999px;background:var(--lime);color:#111827;font-weight:900;box-shadow:0 8px 28px rgba(0,0,0,.42);}
+.past-detail{padding-bottom:76px}
