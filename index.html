@@ -105,6 +105,12 @@
           <span class="special-state" id="special-state">Připravujeme</span>
         </article>
       </div>
+      <section class="duel-panel" id="duel-panel">
+        <div class="duel-panel-head"><div><div class="eyebrow">VÝZVA PROTI HRÁČI</div><h2>⚔️ Duel</h2><p class="hint">Vyzvi kamaráda. Každý hraje, až bude mít čas.</p></div></div>
+        <div class="duel-create"><label for="duel-opponent">Přezdívka soupeře</label><div class="duel-create-row"><input id="duel-opponent" maxlength="18" autocomplete="off" placeholder="Zadej přesnou přezdívku"><button type="button" class="primary" id="duel-challenge">Vyzvat</button></div><small id="duel-create-status" aria-live="polite"></small></div>
+        <div class="duel-list-head"><h3>Moje duely</h3><button type="button" class="text-button" id="duel-refresh">Obnovit</button></div>
+        <div id="duel-list"><p class="hint">Načítám duely…</p></div>
+      </section>
       <button class="primary start-cta" id="start-intro">HRÁT KVÍZ <span>→</span></button>
       <p class="hint start-note">Bez registrace a bez e-mailu. Přezdívku zadáš až při prvním hraní.</p>
       <div class="mode-overlay hidden" id="mode-dialog" role="dialog" aria-modal="true" aria-labelledby="mode-title">
