@@ -2,7 +2,7 @@ self.addEventListener('push',event=>{
  let data={};
  try{data=event.data?event.data.json():{}}catch(_){}
  const title=data.title||'Mozkovna';
- const options={body:data.body||'Nový kvíz je právě dostupný.',tag:data.tag||'mozkovna-quiz',renotify:false,data:{url:data.url||'./'},badge:'./icon.svg'};
+ const options={body:data.body||'Nový kvíz je právě dostupný.',icon:'./icon.svg',tag:data.tag||'mozkovna-quiz',renotify:false,data:{url:data.url||'./'}};
  event.waitUntil(self.registration.showNotification(title,options));
 });
 self.addEventListener('notificationclick',event=>{
