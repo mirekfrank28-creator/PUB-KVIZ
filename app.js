@@ -791,7 +791,7 @@ async function init(){
    }
    setTimeout(async()=>{try{
     if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
-    await loadProfile();if(canUseFavorites())await loadFavoriteIds();else favoritePlayerIds=new Set();board();refreshDuels();
+    await loadProfile();if(canUseFavorites())await loadFavoriteIds();else favoritePlayerIds=new Set();board();refreshDuels();refreshDuels();
    }catch(e){say(friendlyError(e))}},0);
   }
  });
@@ -800,6 +800,8 @@ async function init(){
   if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
   await loadProfile();
   if(canUseFavorites())await loadFavoriteIds();
+  await refreshDuels();
+  window.setInterval(()=>{if(document.visibilityState==='visible')refreshDuels()},20000);
   clearTimeout(initStatusTimer);
   say('Připojeno k hernímu serveru.');
  }catch(e){
