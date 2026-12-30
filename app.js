@@ -360,6 +360,21 @@ async function openPublicProfile(nickname){
   $('public-player-content').innerHTML='<div class="public-player-head"><span class="public-player-avatar">'+avatarMarkup(data.avatar_url,data.avatar,'avatar-photo')+'</span><div><h2>'+esc(data.nickname)+'</h2><small>Veřejný hráčský profil</small>'+favoriteButton+'</div></div>'+(fields.length?'<div class="public-player-fields">'+fields.map(x=>'<span><small>'+x[0]+'</small><b>'+esc(x[1])+'</b></span>').join('')+'</div>':'<p class="hint">Hráč zatím nevyplnil žádné další údaje.</p>')+'<div class="profile-stats"><div><b>'+Number(data.games_played||0)+'</b><small>odehraných kvízů</small></div><div><b>'+Number(data.best_score||0).toLocaleString('cs-CZ')+'</b><small>nejvíce bodů v kvízu</small></div><div><b>'+(data.best_place?Number(data.best_place)+'.':'—')+'</b><small>nejlepší umístění</small></div></div><h3>Odehrané hry</h3><div class="public-games">'+(games.length?games.map(g=>'<div class="public-game-row"><span><b>'+new Date(g.completed_at).toLocaleDateString('cs-CZ')+'</b><small>'+g.correct_count+'/20 správně · '+(g.place?g.place+'. místo':'')+'</small></span><strong>'+Number(g.total_points).toLocaleString('cs-CZ')+' b.</strong></div>').join(''):'<p class="hint">Zatím žádné dokončené hry.</p>')+'</div>';
  }catch(e){$('public-player-content').textContent=friendlyError(e)}
 }
+
+async function searchHallPlayers(query){
+ const box=$('player-search-results');if(!box)return;
+ const q=String(query||'').trim();
+ if(q.length<2){box.innerHTML='';return}
+ box.innerHTML='<div class="player-search-message">Hledám hráče…</div>';
+ try{
+  const {data,error}=await db.rpc('pubkviz_search_players',{p_query:q});
+  if(error)throw error;
+  if(!Array.isArray(data)||!data.length){box.innerHTML='<div class="player-search-message">Žádný hráč s touto přezdívkou nebyl nalezen.</div>';return}
+  box.innerHTML=data.map(p=>'<button type="button" class="player-search-result" data-player-search="'+esc(p.nickname)+'">'+avatarMarkup(p.avatar_url,p.avatar||'🍺','avatar-photo')+'<span>'+esc(p.nickname)+'</span></button>').join('');
+  box.querySelectorAll('[data-player-search]').forEach(button=>button.addEventListener('click',()=>openPublicProfile(button.dataset.playerSearch)));
+ }catch(e){box.innerHTML='<div class="player-search-message">Vyhledávání se nepodařilo: '+esc(friendlyError(e))+'</div>'}
+}
+
 function openPlayMode(){$('mode-dialog')?.classList.remove('hidden')}
 function closePlayMode(){$('mode-dialog')?.classList.add('hidden')}
 function beginFlow(){
