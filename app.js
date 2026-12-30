@@ -311,6 +311,32 @@ let activePrivateTag='';
 let favoritePlayerIds=new Set();
 const canUseFavorites=()=>!!(user?.email&&!user?.is_anonymous&&user?.email_confirmed_at);
 async function loadFavoriteIds(){if(!canUseFavorites()){favoritePlayerIds=new Set();return}const {data,error}=await db.from('player_favorites').select('player_id').eq('owner_id',user.id);if(error)throw error;favoritePlayerIds=new Set((data||[]).map(x=>x.player_id))}
+async function loadDuelFavorites(){
+ const box=$('duel-favorites-list');if(!box)return;
+ if(!canUseFavorites()){box.innerHTML='<p class="hint">Oblíbení jsou dostupní po přihlášení k ověřenému účtu.</p>';return}
+ box.innerHTML='<p class="hint">Načítám oblíbené hráče…</p>';
+ try{
+  await loadFavoriteIds();
+  if(!favoritePlayerIds.size){box.innerHTML='<p class="hint">Zatím nemáš žádné oblíbené hráče. Přidej je hvězdičkou na veřejném profilu.</p>';return}
+  const ids=[...favoritePlayerIds].filter(id=>id!==user.id);
+  if(!ids.length){box.innerHTML='<p class="hint">Zatím nemáš žádné oblíbené soupeře.</p>';return}
+  const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,avatar_url').in('user_id',ids).order('nickname');
+  if(error)throw error;
+  if(!data?.length){box.innerHTML='<p class="hint">Oblíbené hráče se nepodařilo najít.</p>';return}
+  box.innerHTML=data.map(p=>'<button type="button" class="duel-favorite-player" data-duel-favorite="'+esc(p.user_id)+'" data-nickname="'+esc(p.nickname)+'">'+avatarMarkup(p.avatar_url,p.avatar||'🍺','avatar-photo')+'<span>'+esc(p.nickname)+'</span><b>Vybrat</b></button>').join('');
+ }catch(e){box.innerHTML='<p class="hint">Oblíbené se nepodařilo načíst: '+esc(friendlyError(e))+'</p>'}
+}
+async function sendFavoriteDuel(nickname,button){
+ if(!canUseFavorites()){showAuthNotice('Pro vyzvání k duelu se přihlas k ověřenému účtu.','info');openAuthModal('login');return}
+ button.disabled=true;const original=button.textContent;button.textContent='Odesílám výzvu…';
+ try{
+  const {data,error}=await db.rpc('pubkviz_duel_create',{p_nickname:nickname,p_rematch_of:null});if(error)throw error;
+  $('duel-favorite-confirm')?.classList.add('hidden');
+  const input=$('duel-opponent');if(input)input.value='';
+  await refreshDuels(true);
+  await launchDuelSession(data.session_token,data.duel_id);
+ }catch(e){button.disabled=false;button.textContent=original;showAuthNotice(friendlyError(e),'error')}
+}
 async function toggleFavorite(playerId,button){if(!canUseFavorites()){showAuthNotice('Pro ukládání oblíbených hráčů se přihlas k registrovanému účtu s potvrzeným e-mailem.','info');return}if(!playerId||playerId===user.id)return;button.disabled=true;try{if(favoritePlayerIds.has(playerId)){const {error}=await db.from('player_favorites').delete().eq('owner_id',user.id).eq('player_id',playerId);if(error)throw error;favoritePlayerIds.delete(playerId)}else{const {error}=await db.from('player_favorites').insert({owner_id:user.id,player_id:playerId});if(error)throw error;favoritePlayerIds.add(playerId)}button.classList.toggle('is-favorite',favoritePlayerIds.has(playerId));button.setAttribute('aria-pressed',String(favoritePlayerIds.has(playerId)));button.textContent=favoritePlayerIds.has(playerId)?'★ V oblíbených':'☆ Přidat do oblíbených';const active=document.querySelector('[data-favorite-toggle="'+playerId+'"]');if(active&&active!==button){active.classList.toggle('is-favorite',favoritePlayerIds.has(playerId));active.setAttribute('aria-pressed',String(favoritePlayerIds.has(playerId)));active.textContent=favoritePlayerIds.has(playerId)?'★ V oblíbených':'☆ Přidat do oblíbených'}if(favoritesOnly)await board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}finally{button.disabled=false}}
 async function board(period='day',sort=boardSort){
  const el=$('leaderboard');if(!el)return;
@@ -790,6 +816,14 @@ async function init(){
  $('create-profile')?.addEventListener('click',createProfile);
  $('play')?.addEventListener('click',openPlayMode);
   $('duel-challenge')?.addEventListener('click',()=>createDuel());
+  $('duel-favorites')?.addEventListener('toggle',()=>{if($('duel-favorites').open)loadDuelFavorites()});
+  document.addEventListener('click',event=>{
+   const pick=event.target?.closest?.('[data-duel-favorite]');
+   if(pick){const nickname=pick.dataset.nickname;const confirmBox=$('duel-favorite-confirm');if(confirmBox){confirmBox.dataset.nickname=nickname;confirmBox.classList.remove('hidden');$('duel-favorite-confirm-text').textContent='Opravdu chceš začít souboj s hráčem '+nickname+'?';$('duel-favorite-start').classList.add('hidden');$('duel-favorite-yes').focus()}return}
+   if(event.target?.closest?.('#duel-favorite-yes')){$('duel-favorite-start')?.classList.remove('hidden');$('duel-favorite-yes').disabled=true;return}
+   if(event.target?.closest?.('#duel-favorite-no')){const confirmBox=$('duel-favorite-confirm');confirmBox?.classList.add('hidden');$('duel-favorite-yes').disabled=false;$('duel-favorite-start')?.classList.add('hidden');return}
+   if(event.target?.closest?.('#duel-favorite-start')){const confirmBox=$('duel-favorite-confirm');if(confirmBox?.dataset.nickname)sendFavoriteDuel(confirmBox.dataset.nickname,event.target.closest('#duel-favorite-start'))}
+  });
   $('duel-opponent')?.addEventListener('keydown',e=>{if(e.key==='Enter')createDuel()});
   document.addEventListener('click',async event=>{const refreshButton=event.target?.closest?.('#duel-refresh');if(!refreshButton)return;event.preventDefault();event.stopPropagation();if(refreshButton.disabled)return;refreshButton.disabled=true;const original=refreshButton.textContent;refreshButton.textContent='Načítám…';try{if(!db)throw new Error('Databáze ještě není připravená. Obnov stránku a zkus to znovu.');if(!user)await ensureAuth();updateDuelAccess();await refreshDuels(true);}catch(error){showAuthNotice(friendlyError(error),'error')}finally{refreshButton.disabled=false;refreshButton.textContent=original;}});
   $('duel-login-button')?.addEventListener('click',()=>openAuthModal('login'));
