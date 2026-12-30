@@ -392,6 +392,8 @@ async function savePublicProfile(){
   const {data,error}=await db.from('player_profiles').update(payload).eq('user_id',user.id).select('user_id,nickname,avatar,avatar_url,age,city,education,occupation,created_at').single();
   if(error)throw error;profile=data;await savePrivateTags(tags);$('profile-avatar').innerHTML=avatarMarkup(profile.avatar_url,profile.avatar,'avatar-photo');$('profile-save-status').textContent='Profil a soukromé hashtagy uloženy.';
   await loadHistory();
+  const editor=document.querySelector('.profile-editor');if(editor)editor.open=false;
+  $('profile-home')?.scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){$('profile-save-status').textContent=friendlyError(e)}
  finally{button.disabled=false}
 }
