@@ -320,7 +320,7 @@ async function loadDuelFavorites(){
   if(!favoritePlayerIds.size){box.innerHTML='<p class="hint">Zatím nemáš žádné oblíbené hráče. Přidej je hvězdičkou na veřejném profilu.</p>';return}
   const ids=[...favoritePlayerIds].filter(id=>id!==user.id);
   if(!ids.length){box.innerHTML='<p class="hint">Zatím nemáš žádné oblíbené soupeře.</p>';return}
-  const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,avatar_url').in('user_id',ids).order('nickname');
+  const {data,error}=await db.rpc('pubkviz_duel_favorite_players');
   if(error)throw error;
   if(!data?.length){box.innerHTML='<p class="hint">Oblíbené hráče se nepodařilo najít.</p>';return}
   box.innerHTML=data.map(p=>'<button type="button" class="duel-favorite-player" data-duel-favorite="'+esc(p.user_id)+'" data-nickname="'+esc(p.nickname)+'">'+avatarMarkup(p.avatar_url,p.avatar||'🍺','avatar-photo')+'<span>'+esc(p.nickname)+'</span><b>Vybrat</b></button>').join('');
