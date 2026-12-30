@@ -68,24 +68,32 @@ from (values
 ) as v(category,difficulty,question_text,options,correct_index,explanation)
 where not exists (select 1 from public.question_bank q where q.question_text=v.question_text);
 
-create or replace function public.pubkviz_start(p_nickname text)
-returns jsonb language plpgsql security definer set search_path=public,extensions as $$
-declare v_token text; v_session uuid; v_count integer;
-begin
- if p_nickname is null or char_length(trim(p_nickname)) not between 2 and 18 then
-   raise exception 'Přezdívka musí mít 2 až 18 znaků.';
- end if;
- select count(*) into v_count from public.question_bank where active;
- if v_count < 20 then raise exception 'V databázi není alespoň 20 aktivních otázek.'; end if;
- v_token := encode(gen_random_bytes(32),'hex');
- insert into public.quiz_sessions(nickname,token_hash)
- values(trim(p_nickname),encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex'))
- returning id into v_session;
- insert into public.session_questions(session_id,position,question_id)
- select v_session,row_number() over(order by random()),id
- from (select id from public.question_bank where active order by random() limit 20) q;
- return jsonb_build_object('session_id',v_session,'session_token',v_token,'total_questions',20);
-end $$;
+CREATE OR REPLACE FUNCTION public.pubkviz_start(p_nickname text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions'
+AS $function$
+DECLARE v_token text; v_session uuid; v_count integer; v_uid uuid; v_player_id uuid;
+BEGIN
+ v_uid:=auth.uid();
+ IF v_uid IS NULL THEN RAISE EXCEPTION 'Nejdřív se přihlas nebo vytvoř hráčský profil.'; END IF;
+ IF p_nickname IS NULL OR char_length(trim(p_nickname)) NOT BETWEEN 2 AND 18 THEN RAISE EXCEPTION 'Přezdívka musí mít 2 až 18 znaků.'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.player_profiles WHERE user_id=v_uid) THEN RAISE EXCEPTION 'Nejdřív dokonči vytvoření hráčského profilu.'; END IF;
+ IF EXISTS(SELECT 1 FROM public.player_profiles WHERE user_id=v_uid AND nickname<>trim(p_nickname)) THEN RAISE EXCEPTION 'Přezdívka nesouhlasí s profilem.'; END IF;
+ SELECT count(*) INTO v_count FROM public.question_bank WHERE active;
+ IF v_count<20 THEN RAISE EXCEPTION 'V databázi není alespoň 20 aktivních otázek.'; END IF;
+ IF (SELECT count(DISTINCT category) FROM public.question_bank WHERE active)<>13 THEN RAISE EXCEPTION 'Kvíz vyžaduje přesně 13 aktivních kategorií.'; END IF;
+ SELECT CASE WHEN NOT u.is_anonymous AND u.email_confirmed_at IS NOT NULL THEN u.id ELSE NULL END INTO v_player_id FROM auth.users u WHERE u.id=v_uid;
+ v_token:=encode(gen_random_bytes(32),'hex');
+ INSERT INTO public.quiz_sessions(nickname,token_hash,round_id,player_id) VALUES(trim(p_nickname),encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex'),NULL,v_player_id) RETURNING id INTO v_session;
+ WITH categories AS (SELECT DISTINCT category FROM public.question_bank WHERE active),
+ extra_categories AS (SELECT category FROM categories ORDER BY md5(category||(now() AT TIME ZONE 'Europe/Prague')::date::text) LIMIT 7),
+ quotas AS (SELECT c.category,1+CASE WHEN e.category IS NOT NULL THEN 1 ELSE 0 END question_count FROM categories c LEFT JOIN extra_categories e USING(category)),
+ ranked_questions AS (SELECT qb.id,qb.category,row_number() OVER(PARTITION BY qb.category ORDER BY random()) category_position FROM public.question_bank qb WHERE qb.active),
+ selected_questions AS (SELECT rq.id FROM ranked_questions rq JOIN quotas q USING(category) WHERE rq.category_position<=q.question_count)
+ INSERT INTO public.session_questions(session_id,position,question_id)
+ SELECT v_session,row_number() OVER(ORDER BY random()),id FROM selected_questions;
+ RETURN jsonb_build_object('session_id',v_session,'session_token',v_token,'total_questions',20);
+END
+$function$;
 
 create or replace function public.pubkviz_question(p_token text)
 returns jsonb language plpgsql security definer set search_path=public as $$
