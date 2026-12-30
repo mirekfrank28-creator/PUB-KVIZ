@@ -182,7 +182,7 @@ async function createProfile(){
 async function loadHistory(){
  if(!profile)return;
  const el=$('my-history');el.innerHTML='<p class="hint">Načítám historii…</p>';
- const {data,error}=await db.from('quiz_sessions').select('id,created_at,completed_at,total_points,correct_count').eq('player_id',user.id).not('completed_at','is',null).order('completed_at',{ascending:false}).limit(50);
+ const {data,error}=await db.from('quiz_sessions').select('id,created_at,completed_at,total_points,correct_count').eq('player_id',user.id).eq('is_duel',false).not('completed_at','is',null).order('completed_at',{ascending:false}).limit(50);
  if(error){el.textContent=friendlyError(error);return}
  const rows=data||[];
  const [{data:pub,error:pubError},{data:answers,error:answersError},{data:closedPlaces,error:placesError}]=await Promise.all([
