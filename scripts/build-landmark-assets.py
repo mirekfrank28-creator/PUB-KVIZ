@@ -21,10 +21,10 @@ items = [
     (685, "Great Pyramid Giza.jpg"),
     (686, "Stonehenge 2007.jpg"),
     (687, "20210502 Great Wall of China at Mutianyu.jpg"),
-    (688, "Bigben.jpg"),
+    (688, "Big Ben, London UK.jpg"),
     (689, "Parthenon.jpg"),
-    (690, "MC Sydney Opera House.jpg"),
-    (691, "Evening view of Angkor Wat Temple, Angkor, Cambodia.jpg"),
+    (690, "Sydney Opera House,NSW.jpg"),
+    (691, "Angkor Wat.jpg"),
 ]
 headers = {
     "User-Agent": "MOZKOVNA/1.0 (public quiz photo asset builder; https://mozkovna.pages.dev/)",
