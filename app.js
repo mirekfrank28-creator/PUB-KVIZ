@@ -466,7 +466,7 @@ function setupNavigation(){
  $('avatar-file')?.addEventListener('change',e=>{const file=e.target.files?.[0];if(file)uploadProfileAvatar(file)});
  $('remove-avatar-photo')?.addEventListener('click',removeProfileAvatar);
  $('favorites-filter')?.addEventListener('click',async()=>{if(!canUseFavorites()){showAuthNotice('Filtr oblíbených je dostupný po přihlášení k registrovanému účtu s potvrzeným e-mailem.','info');return}favoritesOnly=!favoritesOnly;try{if(favoritesOnly)await loadFavoriteIds();board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}});
- $('public-player-content')?.addEventListener('click',e=>{const b=e.target.closest('[data-favorite-toggle]');if(b)toggleFavorite(b.dataset.favoriteToggle,b)});
+ document.addEventListener('click',e=>{const b=e.target?.closest?.('[data-favorite-toggle]');if(b)toggleFavorite(b.dataset.favoriteToggle,b)});
  updateQuizCountdowns();
  setInterval(updateQuizCountdowns,1000);
  updateBoardCountdown();setInterval(updateBoardCountdown,1000);
