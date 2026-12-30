@@ -508,3 +508,43 @@ as $function$
 $function$;
 revoke all on function public.pubkviz_player_answer_stats() from public,anon;
 grant execute on function public.pubkviz_player_answer_stats() to authenticated;
+
+
+-- 2026-12-30: nejlepší umístění pouze v uzavřených soutěžních obdobích.
+create or replace function public.pubkviz_player_closed_best_places()
+returns jsonb language sql stable security definer set search_path=''
+as $function$
+with player as (select (select auth.uid()) as user_id),
+completed as (
+ select s.player_id,s.completed_at,s.total_points,s.completed_at at time zone 'Europe/Prague' as local_completed
+ from public.quiz_sessions s join auth.users u on u.id=s.player_id
+ where s.completed_at is not null and coalesce(u.is_anonymous,true)=false and u.email_confirmed_at is not null
+), first_day as (select date_trunc('day',min(local_completed)) as first_local from completed),
+now_local as (select now() at time zone 'Europe/Prague' as local_now),
+periods as (
+ select 'day'::text kind,g.period_start from first_day f cross join now_local n
+ cross join lateral generate_series(f.first_local,date_trunc('day',n.local_now)-interval '1 day',interval '1 day') g(period_start) where f.first_local is not null
+ union all
+ select 'week',g.period_start from first_day f cross join now_local n
+ cross join lateral generate_series(date_trunc('week',f.first_local),date_trunc('week',n.local_now)-interval '1 week',interval '1 week') g(period_start) where f.first_local is not null
+ union all
+ select 'month',g.period_start from first_day f cross join now_local n
+ cross join lateral generate_series(date_trunc('month',f.first_local),date_trunc('month',n.local_now)-interval '1 month',interval '1 month') g(period_start) where f.first_local is not null
+ union all
+ select 'year',g.period_start from first_day f cross join now_local n
+ cross join lateral generate_series(date_trunc('year',f.first_local),date_trunc('year',n.local_now)-interval '1 year',interval '1 year') g(period_start) where f.first_local is not null
+), bounds as (
+ select kind,period_start,case kind when 'day' then period_start+interval '1 day' when 'week' then period_start+interval '1 week' when 'month' then period_start+interval '1 month' else period_start+interval '1 year' end period_end from periods
+), totals as (
+ select b.kind,b.period_start,p.user_id,p.nickname,sum(c.total_points)::bigint points,count(*)::bigint games
+ from bounds b join completed c on c.local_completed>=b.period_start and c.local_completed<b.period_end
+ join public.player_profiles p on p.user_id=c.player_id group by b.kind,b.period_start,p.user_id,p.nickname
+), ranked as (
+ select kind,user_id,row_number() over(partition by kind,period_start order by points desc,games desc,nickname asc) place from totals
+), best as (
+ select kind,min(place)::bigint best_place from ranked,player where ranked.user_id=player.user_id group by kind
+)
+select jsonb_build_object('day',(select best_place from best where kind='day'),'week',(select best_place from best where kind='week'),'month',(select best_place from best where kind='month'),'year',(select best_place from best where kind='year'));
+$function$;
+revoke all on function public.pubkviz_player_closed_best_places() from public,anon;
+grant execute on function public.pubkviz_player_closed_best_places() to authenticated;
