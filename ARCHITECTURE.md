@@ -103,7 +103,7 @@ Náhrady jsou možnosti, nikoli již připravené nebo otestované migrace.
 - Exportní skript: `scripts/backup-supabase-assets.py`.
 - Plán: denně ve 03:17 UTC a ruční spuštění přes GitHub Actions.
 - Exportuje PostgreSQL schéma `public` včetně dat, uživatelské záznamy dostupné přes Supabase Auth Admin API a soubory ze všech Storage bucketů. Nejde o garantovaný přenos hesel nebo kompletního interního stavu Auth; při migraci může být nutné resetovat hesla.
-- Vytvoří šifrovaný archiv AES-256-CBC/PBKDF2 a uloží ho jako GitHub Actions artifact na 30 dní.
+- Vytvoří šifrovaný archiv AES-256-CBC/PBKDF2 a uloží ho jako GitHub Actions artifact na 30 dní. Jde o oddělenou kopii mimo Supabase, ale stále v GitHubu a ve stejném účtu; není to nezávislá dlouhodobá off-site záloha.
 - Workflow nejprve ověřuje, že archiv jde dešifrovat a přečíst jako tar archiv.
 - Workflow ještě není aktivně funkční, dokud vlastník repozitáře nenastaví požadované GitHub Actions secrets.
 - Toto ověření archivu není plný test obnovy do Supabase. Plný restore test se musí provést v odděleném projektu; viz `BACKUP_RESTORE.md`.
@@ -120,7 +120,7 @@ Bez těchto čtyř secrets workflow skončí s jasnou chybou a žádný backup n
 ### Požadovaný produkční režim
 - Denní automatický PostgreSQL backup mimo hlavní hosting, šifrovaný.
 - Samostatný export Storage objektů.
-- Uchovávat více verzí a alespoň jednu kopii mimo účet poskytovatele.
+- Uchovávat více verzí a alespoň jednu kopii mimo účet poskytovatele. GitHub Actions artifact je jen krátkodobá druhá kopie; pro skutečnou nezávislou zálohu je nutné pravidelně kopírovat šifrovaný archiv do odděleného úložiště nebo offline.
 - Před zásadní migrací vytvořit dodatečný backup.
 - Nikdy neukládat service_role, sb_secret, hesla, auth exporty nebo osobní data do veřejného Git repozitáře.
 - Pravidelně provést test obnovy do odděleného projektu.
