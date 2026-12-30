@@ -451,7 +451,11 @@ async function createDuel(rematchId=null){
   if(error)throw error;
   status.textContent='Výzva odeslána. Začíná tvůj pokus!';
   await refreshDuels();await launchDuelSession(data.session_token,data.duel_id);
- }catch(e){status.textContent=friendlyError(e)}
+ }catch(e){
+  const duplicate=rematchId&&(e?.code==='23505'||/pubkviz_duels_one_active_rematch_per_duel|duplicate key/i.test(String(e?.message||'')));
+  status.textContent=duplicate?'Odveta už byla odeslána. Druhá výzva se nevytvořila.':friendlyError(e);
+  if(duplicate)await refreshDuels(true);
+ }
  finally{button.disabled=false}
 }
 async function refreshDuels(force=false){
