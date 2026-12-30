@@ -817,7 +817,7 @@ async function showPreGameCountdown(){
  $('hall')?.classList.add('hidden');
  $('profile-home')?.classList.add('hidden');
  for(let n=5;n>=1;n--){
-  game.innerHTML='<div class="prestart-countdown"><div class="eyebrow">PUB KVÍZ ZAČÍNÁ</div><p>Připrav se!</p><strong>'+n+'</strong><span>První otázka už se blíží…</span></div>';
+  game.innerHTML='<div class="prestart-countdown"><div class="eyebrow">TAK MÁŠ 7 VTEŘIN NA ODPOVĚĎ!</div><p>Připrav se!</p><strong>'+n+'</strong><span>První otázka už se blíží…</span></div>';
   await new Promise(resolve=>setTimeout(resolve,1000));
  }
 }
