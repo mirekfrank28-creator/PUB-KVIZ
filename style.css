@@ -858,3 +858,9 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
 .duel-player-name{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .duel-player-avatar{width:25px;height:25px;min-width:25px;height:25px;object-fit:cover;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-size:17px;border:1px solid rgba(255,255,255,.2)}
 .duel-player-avatar.avatar-emoji{background:rgba(255,255,255,.08)}
+
+
+/* Always-accessible close control for long duel result details */
+.duel-detail{position:relative;padding-top:48px}
+.duel-detail-close{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));z-index:1000;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 17px;border:1px solid rgba(216,255,85,.5);border-radius:999px;background:var(--lime,#d8ff55);color:#152033;font-size:14px;font-weight:800;box-shadow:0 5px 22px rgba(0,0,0,.35);cursor:pointer}
+.duel-detail-close:active{transform:scale(.97)}
