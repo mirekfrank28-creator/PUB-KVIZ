@@ -500,3 +500,12 @@ body.quiz-result-active #game #back{position:fixed;z-index:100;left:50%;bottom:c
 .favorite-toggle.is-favorite{border-color:#e7bd52;background:rgba(231,189,82,.14);color:#ffd76b}
 .favorite-toggle:disabled{opacity:.55;cursor:wait}
 
+
+/* Player search in Hall of Fame */
+.player-search-wrap{margin:12px 0 8px}
+.player-search-wrap label{display:block;margin:0 0 6px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.player-search-wrap input{max-width:none;width:100%;margin:0;height:44px;background:#111b2a;border-color:var(--line)}
+.player-search-results{display:grid;gap:5px;margin-top:6px}
+.player-search-result{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#202d40;color:#f7f9fc;text-align:left;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+.player-search-result .avatar-photo{width:32px;height:32px;flex:0 0 32px;border-radius:50%}
+.player-search-message{padding:9px 4px;color:var(--muted);font-size:11px}
