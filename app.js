@@ -252,7 +252,7 @@ async function signOutAccount(){
  try{
   try{localStorage.removeItem(TOKEN_KEY)}catch{}
   const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;
-  user=null;profile=null;token=null;
+  user=null;profile=null;token=null;favoritePlayerIds=new Set();favoritesOnly=false;
   await ensureAuth();await loadProfile();
   $('restore-box')?.classList.add('hidden');
   $('recovery-status').textContent='Byl/a jsi odhlášen/a. Tvůj původní účet a výsledky zůstávají bezpečně uložené.';
@@ -267,6 +267,11 @@ function showAccountSwitch(){
  $('restore-email')?.focus({preventScroll:true});
 }
 let boardSort='points';
+let favoritesOnly=false;
+let favoritePlayerIds=new Set();
+const canUseFavorites=()=>!!(user?.email&&!user?.is_anonymous&&user?.email_confirmed_at);
+async function loadFavoriteIds(){if(!canUseFavorites()){favoritePlayerIds=new Set();return}const {data,error}=await db.from('player_favorites').select('player_id').eq('owner_id',user.id);if(error)throw error;favoritePlayerIds=new Set((data||[]).map(x=>x.player_id))}
+async function toggleFavorite(playerId,button){if(!canUseFavorites()){showAuthNotice('Pro ukládání oblíbených hráčů se přihlas k registrovanému účtu s potvrzeným e-mailem.','info');return}if(!playerId||playerId===user.id)return;button.disabled=true;try{if(favoritePlayerIds.has(playerId)){const {error}=await db.from('player_favorites').delete().eq('owner_id',user.id).eq('player_id',playerId);if(error)throw error;favoritePlayerIds.delete(playerId)}else{const {error}=await db.from('player_favorites').insert({owner_id:user.id,player_id:playerId});if(error)throw error;favoritePlayerIds.add(playerId)}button.classList.toggle('is-favorite',favoritePlayerIds.has(playerId));button.setAttribute('aria-pressed',String(favoritePlayerIds.has(playerId)));button.textContent=favoritePlayerIds.has(playerId)?'★ V oblíbených':'☆ Přidat do oblíbených';const active=document.querySelector('[data-favorite-toggle="'+playerId+'"]');if(active&&active!==button){active.classList.toggle('is-favorite',favoritePlayerIds.has(playerId));active.setAttribute('aria-pressed',String(favoritePlayerIds.has(playerId)));active.textContent=favoritePlayerIds.has(playerId)?'★ V oblíbených':'☆ Přidat do oblíbených'}if(favoritesOnly)await board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}finally{button.disabled=false}}
 async function board(period='day',sort=boardSort){
  const el=$('leaderboard');if(!el)return;
  boardSort=sort;
@@ -281,7 +286,10 @@ async function board(period='day',sort=boardSort){
   const {data,error}=await db.rpc('pubkviz_leaderboard_period',{p_period:period,p_sort:sort});
   if(error)throw error;
   if(!Array.isArray(data))throw new Error('Server vrátil neplatná data žebříčku.');
-  const rows=data;
+  let rows=data;
+  if(favoritesOnly){await loadFavoriteIds();rows=rows.filter(p=>favoritePlayerIds.has(p.user_id))}
+  $('favorites-filter')?.classList.toggle('active',favoritesOnly);
+  $('favorites-filter')?.setAttribute('aria-pressed',String(favoritesOnly));
   const score=p=>sort==='quizzes'?Number(p.quizzes_played).toLocaleString('cs-CZ')+' kvízů':sort==='average'?Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz':Number(p.total_points).toLocaleString('cs-CZ')+' b.';
   const podium=$('hall')?.querySelector('.podium');
   if(podium){
@@ -293,7 +301,7 @@ async function board(period='day',sort=boardSort){
    });
   }
   podium?.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));
-  if(!rows.length){el.className='empty';el.textContent='V tomto období zatím nikdo nedokončil kvíz. Buď první!';return}
+  if(!rows.length){el.className='empty';el.textContent=favoritesOnly?'V tomto období zatím žádný z tvých oblíbených hráčů nemá výsledek. Označ hráče hvězdičkou v jejich profilu.':'V tomto období zatím nikdo nedokončil kvíz. Buď první!';return}
   el.className='leaderboard';
   el.innerHTML=rows.map(p=>'<p><span class="leaderboard-player">'+avatarMarkup(p.avatar_url,'🍺','avatar-photo')+'<b>'+Number(p.place)+'. <button type="button" class="player-link" data-player="'+esc(p.nickname)+'">'+esc(p.nickname)+'</button></b></span><strong>'+score(p)+'</strong><small>'+Number(p.quizzes_played)+' dokončených kvízů · průměr '+Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz</small></p>').join('');
   el.querySelectorAll('.player-link').forEach(b=>b.addEventListener('click',()=>openPublicProfile(b.dataset.player)));
@@ -322,11 +330,13 @@ async function openPublicProfile(nickname){
  if(!overlay){overlay=document.createElement('div');overlay.id='public-player-modal';overlay.className='public-player-modal hidden';overlay.innerHTML='<div class="public-player-card" role="dialog" aria-modal="true" aria-label="Veřejný profil"><button type="button" class="public-player-close" aria-label="Zavřít">×</button><div id="public-player-content"></div></div>';document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.add('hidden')});overlay.querySelector('.public-player-close').onclick=()=>overlay.classList.add('hidden')}
  overlay.classList.remove('hidden');$('public-player-content').innerHTML='<p class="hint">Načítám veřejný profil…</p>';
  try{
+  if(canUseFavorites())await loadFavoriteIds();
   const {data,error}=await db.rpc('pubkviz_public_profile_by_nickname',{p_nickname:nickname});if(error)throw error;
   if(!data){$('public-player-content').textContent='Profil nebyl nalezen.';return}
   const fields=[['Věk',data.age],['Město',data.city],['Vzdělání',data.education],['Povolání',data.occupation]].filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=='');
   const games=data.games||[];
-  $('public-player-content').innerHTML='<div class="public-player-head"><span class="public-player-avatar">'+avatarMarkup(data.avatar_url,data.avatar,'avatar-photo')+'</span><div><h2>'+esc(data.nickname)+'</h2><small>Veřejný hráčský profil</small></div></div>'+(fields.length?'<div class="public-player-fields">'+fields.map(x=>'<span><small>'+x[0]+'</small><b>'+esc(x[1])+'</b></span>').join('')+'</div>':'<p class="hint">Hráč zatím nevyplnil žádné další údaje.</p>')+'<div class="profile-stats"><div><b>'+Number(data.games_played||0)+'</b><small>odehraných kvízů</small></div><div><b>'+Number(data.best_score||0).toLocaleString('cs-CZ')+'</b><small>nejvíce bodů v kvízu</small></div><div><b>'+(data.best_place?Number(data.best_place)+'.':'—')+'</b><small>nejlepší umístění</small></div></div><h3>Odehrané hry</h3><div class="public-games">'+(games.length?games.map(g=>'<div class="public-game-row"><span><b>'+new Date(g.completed_at).toLocaleDateString('cs-CZ')+'</b><small>'+g.correct_count+'/20 správně · '+(g.place?g.place+'. místo':'')+'</small></span><strong>'+Number(g.total_points).toLocaleString('cs-CZ')+' b.</strong></div>').join(''):'<p class="hint">Zatím žádné dokončené hry.</p>')+'</div>';
+  const favoriteButton=canUseFavorites()&&data.user_id!==user.id?'<button type="button" class="favorite-toggle '+(favoritePlayerIds.has(data.user_id)?'is-favorite':'')+'" data-favorite-toggle="'+esc(data.user_id)+'" aria-pressed="'+String(favoritePlayerIds.has(data.user_id))+'">'+(favoritePlayerIds.has(data.user_id)?'★ V oblíbených':'☆ Přidat do oblíbených')+'</button>':'';
+  $('public-player-content').innerHTML='<div class="public-player-head"><span class="public-player-avatar">'+avatarMarkup(data.avatar_url,data.avatar,'avatar-photo')+'</span><div><h2>'+esc(data.nickname)+'</h2><small>Veřejný hráčský profil</small>'+favoriteButton+'</div></div>'+(fields.length?'<div class="public-player-fields">'+fields.map(x=>'<span><small>'+x[0]+'</small><b>'+esc(x[1])+'</b></span>').join('')+'</div>':'<p class="hint">Hráč zatím nevyplnil žádné další údaje.</p>')+'<div class="profile-stats"><div><b>'+Number(data.games_played||0)+'</b><small>odehraných kvízů</small></div><div><b>'+Number(data.best_score||0).toLocaleString('cs-CZ')+'</b><small>nejvíce bodů v kvízu</small></div><div><b>'+(data.best_place?Number(data.best_place)+'.':'—')+'</b><small>nejlepší umístění</small></div></div><h3>Odehrané hry</h3><div class="public-games">'+(games.length?games.map(g=>'<div class="public-game-row"><span><b>'+new Date(g.completed_at).toLocaleDateString('cs-CZ')+'</b><small>'+g.correct_count+'/20 správně · '+(g.place?g.place+'. místo':'')+'</small></span><strong>'+Number(g.total_points).toLocaleString('cs-CZ')+' b.</strong></div>').join(''):'<p class="hint">Zatím žádné dokončené hry.</p>')+'</div>';
  }catch(e){$('public-player-content').textContent=friendlyError(e)}
 }
 function openPlayMode(){$('mode-dialog')?.classList.remove('hidden')}
@@ -455,6 +465,8 @@ function setupNavigation(){
  $('save-public-profile')?.addEventListener('click',savePublicProfile);
  $('avatar-file')?.addEventListener('change',e=>{const file=e.target.files?.[0];if(file)uploadProfileAvatar(file)});
  $('remove-avatar-photo')?.addEventListener('click',removeProfileAvatar);
+ $('favorites-filter')?.addEventListener('click',async()=>{if(!canUseFavorites()){showAuthNotice('Filtr oblíbených je dostupný po přihlášení k registrovanému účtu s potvrzeným e-mailem.','info');return}favoritesOnly=!favoritesOnly;try{if(favoritesOnly)await loadFavoriteIds();board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}});
+ $('public-player-content')?.addEventListener('click',e=>{const b=e.target.closest('[data-favorite-toggle]');if(b)toggleFavorite(b.dataset.favoriteToggle,b)});
  updateQuizCountdowns();
  setInterval(updateQuizCountdowns,1000);
  updateBoardCountdown();setInterval(updateBoardCountdown,1000);
@@ -583,7 +595,7 @@ async function init(){
    }
    setTimeout(async()=>{try{
     if(event==='USER_UPDATED'&&user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
-    await loadProfile();board();
+    await loadProfile();if(canUseFavorites())await loadFavoriteIds();else favoritePlayerIds=new Set();board();
    }catch(e){say(friendlyError(e))}},0);
   }
  });
@@ -591,6 +603,7 @@ async function init(){
   await ensureAuth();
   if(user?.email){const refreshed=await db.auth.refreshSession();if(!refreshed.error)user=refreshed.data.session.user}
   await loadProfile();
+  if(canUseFavorites())await loadFavoriteIds();
   clearTimeout(initStatusTimer);
   say('Připojeno k hernímu serveru.');
  }catch(e){
