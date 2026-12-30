@@ -556,9 +556,25 @@ function setupNavigation(){
  $('private-tags-help')?.addEventListener('click',showPrivateTagsHelp);
  $('private-tag-search-button')?.addEventListener('click',async()=>{
   const raw=$('private-tag-search-input')?.value.trim().toLowerCase()||'';
-  if(!/^#[a-z0-9][a-z0-9_-]{1,31}$/.test(raw)){$('private-tag-search-status').textContent='Zadej hashtag včetně #, například #moneta.';return}
-  activePrivateTag=raw.slice(1);favoritesOnly=false;$('favorites-filter')?.classList.remove('active');$('private-tag-search-status').textContent='Zobrazuji všechny hráče s hashtagem '+raw+'.';
-  await board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort);
+  const status=$('private-tag-search-status');
+  const period=document.querySelector('.hall-tab.active')?.dataset.board||'day';
+  favoritesOnly=false;$('favorites-filter')?.classList.remove('active');
+  if(raw.startsWith('#')){
+   if(!/^#[a-z0-9][a-z0-9_-]{1,31}$/.test(raw)){status.textContent='Hashtag musí být ve tvaru #moneta (2–32 znaků za #, bez mezer a diakritiky).';return}
+   activePrivateTag=raw.slice(1);status.textContent='Zobrazuji všechny hráče s hashtagem '+raw+'.';
+   await board(period,boardSort);return;
+  }
+  activePrivateTag='';
+  const q=raw;
+  if(q.length<2){status.textContent='Zadej přezdívku hráče nebo hashtag ve tvaru #moneta.';return}
+  status.textContent='Hledám hráče…';
+  try{
+   const {data,error}=await db.rpc('pubkviz_search_players',{p_query:q});
+   if(error)throw error;
+   if(!Array.isArray(data)||!data.length){status.textContent='Žádný hráč s touto přezdívkou nebyl nalezen.';return}
+   status.innerHTML=data.map(p=>'<button type="button" class="player-search-result" data-player-search="'+esc(p.nickname)+'">'+avatarMarkup(p.avatar_url,p.avatar||'🍺','avatar-photo')+'<span>'+esc(p.nickname)+'</span></button>').join('');
+   status.querySelectorAll('[data-player-search]').forEach(button=>button.addEventListener('click',()=>openPublicProfile(button.dataset.playerSearch)));
+  }catch(e){status.textContent='Vyhledávání se nepodařilo: '+friendlyError(e)}
  });
  $('private-tag-search-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('private-tag-search-button')?.click()});
  $('favorites-filter')?.addEventListener('click',async()=>{if(!canUseFavorites()){showAuthNotice('Filtr oblíbených je dostupný po přihlášení k registrovanému účtu s potvrzeným e-mailem.','info');return}favoritesOnly=!favoritesOnly;if(favoritesOnly){activePrivateTag='';$('private-tag-clear')?.classList.add('hidden');$('private-tag-search-status').textContent=''}try{if(favoritesOnly)await loadFavoriteIds();board(document.querySelector('.hall-tab.active')?.dataset.board||'day',boardSort)}catch(e){showAuthNotice(friendlyError(e))}});
