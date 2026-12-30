@@ -870,3 +870,8 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
 .duel-result.is-win{color:#65df91!important}
 .duel-result.is-loss{color:#ff737d!important}
 .duel-result.is-draw{color:#f3c969!important}
+
+
+/* Duel challenge action in public player profile */
+.public-duel-challenge{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:8px 8px 0 0;padding:8px 14px;border:1px solid rgba(216,255,85,.48);border-radius:12px;background:rgba(216,255,85,.12);color:var(--lime,#d8ff55);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.public-duel-challenge:disabled{opacity:.65;cursor:wait}
