@@ -651,3 +651,12 @@ body.quiz-active .quiz-head #seconds{
  .profile-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
  .profile-editor-content{padding:0 16px 16px}
 }
+
+
+/* Center the profile photo upload controls */
+.avatar-upload{justify-items:center;text-align:center}
+.avatar-upload label,.avatar-upload small{width:100%;text-align:center}
+.avatar-upload input{display:block;width:100%;max-width:100%;text-align:center;margin:2px auto}
+.avatar-upload input::file-selector-button{margin:0 8px 0 0}
+.avatar-upload .text-button{justify-self:center;text-align:center}
+#profile-home{scroll-margin-top:88px}
