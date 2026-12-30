@@ -583,3 +583,10 @@ body.quiz-active .quiz-head #seconds{
 /* Distinct visual state for questions the player did not answer in time */
 .review-item.missed{border-left-color:#f5bd55;background:#211e19}
 .review-item.missed .review-item-head b{color:#f5bd55}
+
+/* Larger, centered emoji avatars and podium symbols */
+.avatar-emoji{display:inline-flex;align-items:center;justify-content:center;line-height:1;text-align:center;flex:0 0 38px;width:38px;height:38px;font-size:30px}
+.podium-medal{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;font-size:44px;line-height:1.1;text-align:center}
+.podium-avatar{display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1}
+.leaderboard-player>.avatar-emoji{width:42px;height:42px;flex-basis:42px;font-size:34px}
+@media(max-width:420px){.podium-medal{font-size:44px}.podium-avatar{font-size:32px}.leaderboard-player>.avatar-emoji{width:42px;height:42px;flex-basis:42px;font-size:34px}}
