@@ -501,8 +501,8 @@ function updateQuizCountdowns(){
  const now=new Date(),slots=nextDailySlots(now);
  $('current-title').textContent=slots.currentName;
  $('next-title').textContent=slots.nextName;
- $('current-description').textContent='Všeobecný mix. 20 otázek, 5 sekund na odpověď.';
- $('next-description').textContent='Všeobecný mix. 20 otázek, 5 sekund na odpověď.';
+ $('current-description').textContent='Všeobecný mix. 20 otázek, 7–12 sekund podle délky otázky.';
+ $('next-description').textContent='Všeobecný mix. 20 otázek, 7–12 sekund podle délky otázky.';
  $('current-countdown').textContent=formatCountdown(slots.currentEnd-now);
  $('next-countdown').textContent=formatCountdown(slots.nextStart-now);
  $('next-lock')?.classList.remove('hidden');
@@ -595,7 +595,7 @@ function renderQuestion(q){
  const flag=flagMatch?flagMatch[1]:'';
  const questionText=flag?String(q.question).slice(flagMatch[0].length):q.question;
  const questionLength=Array.from(String(q.question)).length;
- const timeLimit=questionLength<=70?5:questionLength<=85?7:questionLength<=102?9:10;
+ const timeLimit=Number(q.seconds)||(questionLength<=70?7:questionLength<=85?8:questionLength<=102?10:12);
  const flagMarkup=flag?'<div class="question-flag" role="img" aria-label="Vlajka ke kvízové otázce">'+flag+'</div>':'';
  $('game').innerHTML='<div class="quiz-head"><span>OTÁZKA '+position+' / 20</span><span id="seconds">'+timeLimit.toFixed(1)+' s</span></div><div class="track"><div style="width:'+((position-1)*5)+'%"></div></div><div class="eyebrow">'+esc(q.category||'TOTÁLNÍ MIX')+'</div>'+flagMarkup+'<div class="question-card"><h2>'+esc(questionText)+'</h2><div class="answers">'+q.options.map((a,n)=>'<button type="button" class="answer" data-n="'+n+'"><b>'+String.fromCharCode(65+n)+'.</b> '+esc(a)+'</button>').join('')+'</div></div><p class="hint">Odpověz rychle. Čas běží!</p>';
  $('game').querySelectorAll('.answer').forEach(b=>b.addEventListener('click',()=>submitAnswer(Number(b.dataset.n))));
