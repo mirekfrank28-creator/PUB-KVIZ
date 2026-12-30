@@ -604,3 +604,50 @@ body.quiz-active .quiz-head #seconds{
 .private-tag-search-row button{min-height:42px}
 .private-tags-help-card ol{padding-left:22px;line-height:1.55}
 .private-tags-help-card li{margin:7px 0}
+
+
+/* Compact mobile-first player profile */
+.profile-page{margin:10px auto 20px;padding:0 10px}
+.profile-box{padding:12px;margin-top:8px;border-radius:15px}
+.profile-head{gap:10px;margin-bottom:10px}
+.profile-head .avatar{width:52px;height:52px;flex:0 0 52px}
+.profile-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.profile-stats div{padding:8px 4px;min-height:64px;display:flex;flex-direction:column;justify-content:center}
+.profile-stats b{font-size:clamp(.9rem,4vw,1.08rem);line-height:1.15}
+.profile-stats small{font-size:.62rem;line-height:1.2;margin-top:4px}
+.profile-editor{margin:12px 0;padding:0;overflow:hidden;border-radius:13px;background:rgba(255,255,255,.025)}
+.profile-editor>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;min-height:58px}
+.profile-editor>summary::-webkit-details-marker{display:none}
+.profile-editor>summary span:first-child{display:grid;gap:3px}
+.profile-editor>summary b{font-size:.96rem}
+.profile-editor>summary small{font-size:.7rem;color:var(--muted);font-weight:400}
+.editor-chevron{font-size:24px;color:var(--lime);transition:transform .18s}
+.profile-editor[open] .editor-chevron{transform:rotate(180deg)}
+.profile-editor-content{padding:0 12px 12px}
+.profile-editor .section-head{margin:0 0 6px}
+.profile-editor>.profile-editor-content>.hint{font-size:11px;line-height:1.4;margin:5px 0 8px}
+.avatar-picker{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0}
+.avatar-picker button{font-size:21px;max-height:48px}
+.avatar-upload{gap:5px;margin:8px 0;padding:9px}
+.private-tags-box{margin:9px 0;padding:10px}
+.private-tags-box input{min-height:40px;font-size:14px}
+.private-tags-box small{font-size:10px;line-height:1.35}
+.profile-fields{gap:7px;margin:9px 0}
+.profile-fields label{font-size:10px}
+.profile-fields input{padding:9px;font-size:13px;min-height:40px}
+.profile-editor #save-public-profile{min-height:44px;margin-top:2px}
+.profile-save-status{min-height:14px;font-size:10px}
+#my-history{margin-top:7px}
+.history-list{gap:6px;margin:7px 0 12px}
+.history-row{padding:11px 12px;border-radius:11px;min-height:66px}
+.history-row b{font-size:.9rem}
+.history-row strong{font-size:.95rem}
+.history-row small{font-size:.72rem}
+#signed-in-controls{margin-top:12px;padding:12px}
+#signed-in-controls .hint{margin:4px 0 10px;font-size:.75rem}
+#signed-in-controls button{min-height:42px}
+@media(min-width:600px){
+ .profile-page{padding:0 16px}
+ .profile-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .profile-editor-content{padding:0 16px 16px}
+}
