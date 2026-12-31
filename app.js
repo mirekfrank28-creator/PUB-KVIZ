@@ -756,12 +756,18 @@ function renderQuestion(q){
  $('game').innerHTML='<div class="quiz-head"><span>OTÁZKA '+position+' / 20</span><span id="seconds">'+timeLimit.toFixed(1)+' s</span></div><div class="track"><div style="width:'+((position-1)*5)+'%"></div></div><div class="eyebrow">'+esc(q.category||'TOTÁLNÍ MIX')+'</div>'+flagMarkup+'<div class="question-card">'+imageMarkup+'<h2>'+esc(questionText)+'</h2><div class="answers">'+q.options.map((a,n)=>'<button type="button" class="answer" data-n="'+n+'"><b>'+String.fromCharCode(65+n)+'.</b> '+esc(a)+'</button>').join('')+'</div></div><p class="hint">Odpověz rychle. Čas běží!</p>';
  $('game').querySelectorAll('.answer').forEach(b=>b.addEventListener('click',()=>submitAnswer(Number(b.dataset.n))));
  const startQuestionClock=()=>{deadline=Date.now()+timeLimit*1000;stopClock();clock=setInterval(()=>{const ms=Math.max(0,deadline-Date.now());const timer=$('seconds');if(timer)timer.textContent=(ms/1000).toFixed(1)+' s';if(ms<=0){stopClock();submitAnswer(-1)}},50)};
+ let questionClockStarted=false;
+ const beginClock=()=>{if(questionClockStarted)return;questionClockStarted=true;startQuestionClock()};
  const questionImage=$('game').querySelector('.question-image');
- if(!questionImage){startQuestionClock()}
+ if(!questionImage){beginClock()}
  else{
-  const imageFailed=()=>{questionImage.alt='Fotografii se nepodařilo načíst.';const caption=questionImage.closest('figure')?.querySelector('figcaption');if(caption)caption.textContent='Fotografii se nepodařilo načíst.';startQuestionClock()};
-  if(questionImage.complete){if(questionImage.naturalWidth>0)startQuestionClock();else imageFailed()}
-  else{questionImage.addEventListener('load',startQuestionClock,{once:true});questionImage.addEventListener('error',imageFailed,{once:true})}
+  const imageFailed=()=>{questionImage.alt='Fotografii se nepodařilo načíst.';const caption=questionImage.closest('figure')?.querySelector('figcaption');if(caption)caption.textContent='Fotografii se nepodařilo načíst.';beginClock()};
+  if(questionImage.complete){if(questionImage.naturalWidth>0)beginClock();else imageFailed()}
+  else{
+   questionImage.addEventListener('load',beginClock,{once:true});
+   questionImage.addEventListener('error',imageFailed,{once:true});
+   setTimeout(()=>{if(!questionClockStarted){imageFailed()}},2500);
+  }
  }
 }
 async function loadQuestion(){
