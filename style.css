@@ -894,3 +894,11 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
 .duel-favorite-confirm p{margin:0 0 10px;font-weight:750}
 .duel-favorite-confirm-actions{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .duel-favorite-confirm .primary{margin:0}
+
+
+/* iOS Safari: keep quiz content at the top and scrollable instead of vertically centering it below the visible viewport. */
+@media(max-width:600px){
+ body.quiz-active .shell{min-height:100svh;min-height:100dvh;justify-content:flex-start;padding-top:calc(18px + env(safe-area-inset-top));}
+ body.quiz-active #game{justify-content:flex-start!important;min-height:0!important;flex:0 0 auto;padding-top:18px!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important;overflow:visible!important;}
+ body.quiz-active .question-card{flex-shrink:0;}
+}
