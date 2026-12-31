@@ -352,6 +352,7 @@ async function board(period='day',sort=boardSort){
  if($('board-subtitle'))$('board-subtitle').textContent=sub;
  if(activePrivateTag){if($('board-title'))$('board-title').textContent='Parta #'+activePrivateTag;if($('board-subtitle'))$('board-subtitle').textContent='Společný hashtag'}
  document.querySelectorAll('.board-sort-btn').forEach(b=>b.classList.toggle('active',b.dataset.sort===sort));
+ const duelRatioHelp=$('duel-ratio-help');if(duelRatioHelp)duelRatioHelp.hidden=sort!=='duel_ratio';
  el.className='empty';el.textContent='Načítám žebříček…';
  try{
   if(!db)throw new Error('Databáze není dostupná. Obnov stránku a zkus to znovu.');
