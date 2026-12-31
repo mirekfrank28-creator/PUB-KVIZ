@@ -548,6 +548,7 @@ async function loadDuelChat(duelId){
   if(error)throw error;
   if(activeDuelChatId!==duelId)return;
   if(!Array.isArray(data)||!data.length){list.innerHTML='<p class="duel-chat-empty">Zatím tu nejsou žádné komentáře. Začni konverzaci.</p>';return}
+  try{const latest=data.reduce((max,m)=>m.created_at&&Date.parse(m.created_at)>max?Date.parse(m.created_at):max,0);if(latest)localStorage.setItem('pubkviz_duel_comments_seen_'+duelId,new Date(latest).toISOString())}catch(e){}
   list.innerHTML=data.map(m=>{
    const mine=m.author_id===user?.id;
    const when=m.created_at?new Date(m.created_at).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
@@ -602,7 +603,19 @@ async function refreshDuels(force=false){
   box.querySelectorAll('[data-duel-cancel]').forEach(b=>b.onclick=async()=>{if(!window.confirm('Opravdu chceš zrušit odeslanou výzvu?'))return;b.disabled=true;try{const {error}=await db.rpc('pubkviz_duel_cancel',{p_duel_id:b.dataset.duelCancel});if(error)throw error;await refreshDuels(true);showAuthNotice('Odeslaná výzva byla zrušena.','success')}catch(e){b.disabled=false;showAuthNotice(friendlyError(e),'error')}});
   box.querySelectorAll('[data-duel-resume]').forEach(b=>b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{let saved=null;try{saved=localStorage.getItem('pubkviz_duel_token_'+b.dataset.duelResume)}catch{};if(!saved){const {data,error}=await db.rpc('pubkviz_duel_resume',{p_duel_id:b.dataset.duelResume});if(error)throw error;saved=data?.session_token}if(!saved)throw new Error('Nepodařilo se obnovit herní relaci duelu.');await launchDuelSession(saved,b.dataset.duelResume)}catch(e){showAuthNotice(friendlyError(e),'error')}finally{b.disabled=false}});
   box.querySelectorAll('[data-duel-detail]').forEach(b=>b.onclick=()=>showDuelDetail(b.dataset.duelDetail));
-  box.querySelectorAll('[data-duel-chat]').forEach(b=>b.onclick=()=>openDuelChat(b.dataset.duelChat,b.dataset.opponent));
+  box.querySelectorAll('[data-duel-chat]').forEach(b=>{
+   const duelId=b.dataset.duelChat;
+   b.onclick=()=>openDuelChat(duelId,b.dataset.opponent);
+   (async()=>{
+    try{
+     const {data,error}=await db.rpc('pubkviz_duel_comments_list',{p_duel_id:duelId});
+     if(error||!Array.isArray(data))return;
+     let seen='';try{seen=localStorage.getItem('pubkviz_duel_comments_seen_'+duelId)||''}catch{}
+     const unread=data.filter(m=>m.author_id!==user?.id&&m.created_at&&(!seen||Date.parse(m.created_at)>Date.parse(seen))).length;
+     if(unread&&b.isConnected)b.textContent='💬 Komentovat ('+unread+')';
+    }catch(e){}
+   })();
+  });
   box.querySelectorAll('.player-link[data-player]').forEach(b=>b.onclick=()=>openPublicProfile(b.dataset.player));
   box.querySelectorAll('[data-duel-rematch]').forEach(b=>b.onclick=()=>{const opponentInput=$('duel-opponent');if(opponentInput)opponentInput.value=b.dataset.opponent;createDuel(b.dataset.duelRematch)});
  }catch(e){box.innerHTML='<p class="hint">Duely se nepodařilo načíst: '+esc(friendlyError(e))+'</p>'}
