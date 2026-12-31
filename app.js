@@ -71,7 +71,7 @@ async function loadProfile(){
  if(profileLoadPromise)return profileLoadPromise;if(!user)return;
  profileLoadPromise=(async()=>{await ensureDb();const uid=user.id;
  const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,avatar_url,age,city,education,occupation,created_at').eq('user_id',uid).maybeSingle();if(error)throw error;profile=data||null;
- if(!profile&&user.email&&user.user_metadata?.nickname){const nickname=String(user.user_metadata.nickname).trim().replace(/\\s+/g,' ');
+ if(!profile&&user.email&&user.user_metadata?.nickname){const nickname=String(user.user_metadata.nickname).trim().replace(/\s+/g,' ');
  if(nickname.length>=2&&nickname.length<=18){const created=await db.from('player_profiles').insert({user_id:uid,nickname}).select().single();
  if(created.error&&created.error.code!=='23505')throw created.error;
  if(created.error){const existing=await db.from('player_profiles').select('user_id,nickname,avatar,avatar_url,age,city,education,occupation,created_at').eq('user_id',uid).maybeSingle();if(existing.error)throw existing.error;profile=existing.data||null}else profile=created.data}}
@@ -127,11 +127,11 @@ function renderAccount(){
  }
 }
 async function createProfileInner(){
- await ensureDb();const name=$('nickname').value.trim().replace(/\\s+/g,' ');
+ await ensureDb();const name=$('nickname').value.trim().replace(/\s+/g,' ');
  if(name.length<2||name.length>18){say('Přezdívka musí mít 2 až 18 znaků.');return}
  if(playMode==='competition'){
  const email=$('competition-email').value.trim().toLowerCase(),password=$('competition-password').value,confirm=$('competition-password-confirm').value;
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){$('competition-register-status').textContent='Zadej platný e-mail.';return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('competition-register-status').textContent='Zadej platný e-mail.';return}
  if(password.length<8){$('competition-register-status').textContent='Heslo musí mít alespoň 8 znaků.';return}
  if(password!==confirm){$('competition-register-status').textContent='Hesla se neshodují.';return}
  const button=$('create-profile');button.textContent='Vytvářím účet…';
