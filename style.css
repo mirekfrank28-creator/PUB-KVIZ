@@ -902,3 +902,27 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
  body.quiz-active #game{justify-content:flex-start!important;min-height:0!important;flex:0 0 auto;padding-top:18px!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important;overflow:visible!important;}
  body.quiz-active .question-card{flex-shrink:0;}
 }
+
+
+/* Private comments chat for completed duels */
+.duel-chat-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:flex-end;justify-content:center;padding:18px 12px calc(18px + env(safe-area-inset-bottom));background:rgba(3,8,18,.72);backdrop-filter:blur(5px)}
+.duel-chat-window{position:relative;display:flex;flex-direction:column;width:min(100%,560px);height:min(76dvh,680px);min-height:360px;overflow:hidden;border:1px solid rgba(148,163,184,.3);border-radius:22px;background:#17263a;box-shadow:0 24px 80px rgba(0,0,0,.48)}
+.duel-chat-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid rgba(148,163,184,.2);background:#1d2d44}
+.duel-chat-header strong{display:block;font-size:17px}
+.duel-chat-header small{display:block;margin-top:3px;color:#aab8ca;font-size:12px}
+.duel-chat-close{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:10052;display:grid;place-items:center;width:54px;height:54px;border:2px solid rgba(255,255,255,.55);border-radius:50%;background:var(--lime,#d8ff55);color:#101827;font-size:34px;line-height:1;font-weight:500;box-shadow:0 8px 26px rgba(0,0,0,.4);cursor:pointer}
+.duel-chat-messages{display:flex;flex:1;flex-direction:column;gap:12px;overflow-y:auto;padding:16px 14px 22px;overscroll-behavior:contain}
+.duel-chat-empty{margin:auto;color:#aab8ca;text-align:center;line-height:1.5}
+.duel-chat-message{display:flex;flex-direction:column;align-items:flex-start;max-width:86%}
+.duel-chat-message.mine{align-self:flex-end;align-items:flex-end}
+.duel-chat-meta{margin:0 8px 4px;color:#aab8ca;font-size:11px}
+.duel-chat-bubble{padding:10px 13px;border:1px solid rgba(148,163,184,.2);border-radius:15px 15px 15px 4px;background:#253750;color:#f5f7fb;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.duel-chat-message.mine .duel-chat-bubble{border-color:rgba(216,255,85,.28);border-radius:15px 15px 4px 15px;background:rgba(216,255,85,.13)}
+.duel-chat-form{display:flex;align-items:flex-end;gap:9px;padding:12px;border-top:1px solid rgba(148,163,184,.2);background:#1d2d44}
+.duel-chat-form textarea{flex:1;min-width:0;max-height:110px;resize:vertical;padding:11px 12px;border:1px solid rgba(148,163,184,.35);border-radius:12px;background:#111d2d;color:#fff;font:inherit;font-size:14px}
+.duel-chat-form .primary{min-height:42px;margin:0;padding:9px 13px}
+@media(max-width:600px){
+ .duel-chat-overlay{padding:8px 8px calc(10px + env(safe-area-inset-bottom))}
+ .duel-chat-window{width:100%;height:min(78dvh,700px);min-height:320px;border-radius:20px}
+ .duel-chat-close{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:50px;height:50px}
+}
