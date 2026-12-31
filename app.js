@@ -362,7 +362,7 @@ async function board(period='day',sort=boardSort){
   if(favoritesOnly){await loadFavoriteIds();rows=rows.filter(p=>favoritePlayerIds.has(p.user_id)||p.user_id===user?.id)}
   $('favorites-filter')?.classList.toggle('active',favoritesOnly);
   $('favorites-filter')?.setAttribute('aria-pressed',String(favoritesOnly));
-  const score=p=>sort==='quizzes'?Number(p.quizzes_played).toLocaleString('cs-CZ')+' kvízů':sort==='average'?Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz':sort==='duel_wins'?Number(p.duel_wins||0).toLocaleString('cs-CZ')+' vyhraných duelů':Number(p.total_points).toLocaleString('cs-CZ')+' b.';
+  const score=p=>sort==='quizzes'?Number(p.quizzes_played).toLocaleString('cs-CZ')+' kvízů':sort==='average'?Number(p.average_points).toLocaleString('cs-CZ',{maximumFractionDigits:1})+' b./kvíz':sort==='duel_ratio'?Number(p.duel_ratio||0).toLocaleString('cs-CZ',{maximumFractionDigits:2})+' K/D':Number(p.total_points).toLocaleString('cs-CZ')+' b.';
   const podium=$('hall')?.querySelector('.podium');
   if(podium){
    const order=[1,0,2],slots=podium.querySelectorAll('.podium-place');
