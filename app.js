@@ -331,8 +331,10 @@ async function loadDuelFavorites(){
 }
 async function sendFavoriteDuel(nickname,button){
  if(!canUseFavorites()){showAuthNotice('Pro vyzvání k duelu se přihlas k ověřenému účtu.','info');openAuthModal('login');return}
- button.disabled=true;const original=button.textContent;button.textContent='Odesílám výzvu…';
+ button.disabled=true;const original=button.textContent;button.textContent='Kontroluji výzvy…';
  try{
+  if(await hasPendingOutgoingDuel(nickname)){button.disabled=false;button.textContent=original;showAuthNotice('Tomuto hráči už máš odeslanou výzvu. Otevři Moje duely a spusť svůj pokus.','info');return}
+  button.textContent='Odesílám výzvu…';
   const {data,error}=await db.rpc('pubkviz_duel_create',{p_nickname:nickname,p_rematch_of:null});if(error)throw error;
   $('duel-favorite-confirm')?.classList.add('hidden');
   const input=$('duel-opponent');if(input)input.value='';
@@ -450,8 +452,10 @@ async function openPublicProfile(nickname){
    if(!canUseFavorites()){showAuthNotice('Pro vyzvání k duelu se přihlas k ověřenému účtu.','info');openAuthModal('login');return}
    if(!window.confirm('Odeslat hráči '+data.nickname+' výzvu k duelu?'))return;
    if(button.disabled)return;
-   button.disabled=true;button.textContent='Odesílám výzvu…';
+   button.disabled=true;button.textContent='Kontroluji výzvy…';
    try{
+    if(await hasPendingOutgoingDuel(data.nickname)){button.disabled=false;button.textContent='⚔️ Vyzvat na duel';showAuthNotice('Tomuto hráči už máš odeslanou výzvu. Otevři Moje duely a spusť svůj pokus.','info');return}
+    button.textContent='Odesílám výzvu…';
     const {data:duel,error:duelError}=await db.rpc('pubkviz_duel_create',{p_nickname:data.nickname,p_rematch_of:null});
     if(duelError)throw duelError;
     if(!duel?.session_token||!duel?.duel_id)throw new Error('Výzva byla vytvořena, ale server nepředal přístup ke hře. Otevři Duely a zkus svůj pokus spustit odtud.');
@@ -502,13 +506,23 @@ async function launchDuelSession(sessionToken,duelId){
  })();
  return duelLaunchPromise;
 }
+async function hasPendingOutgoingDuel(nickname){
+ try{
+  const {data,error}=await db.rpc('pubkviz_duel_list');
+  if(error)throw error;
+  const target=String(nickname||'').trim().toLocaleLowerCase('cs');
+  return Array.isArray(data)&&data.some(d=>d.status==='pending'&&!d.incoming&&String(d.opponent_nickname||'').trim().toLocaleLowerCase('cs')===target);
+ }catch(e){return false}
+}
 async function createDuel(rematchId=null){
  const input=$('duel-opponent'),status=$('duel-create-status'),button=$('duel-challenge');
  const nickname=String(input?.value||'').trim();
  if(nickname.length<2){status.textContent='Zadej přezdívku soupeře.';return}
  if(!user?.email||user.is_anonymous||!user.email_confirmed_at||!profile){status.textContent='Duel je dostupný po přihlášení k ověřenému účtu.';openAuthModal('login');return}
- button.disabled=true;status.textContent='Odesílám výzvu a připravuji společný kvíz…';
+ button.disabled=true;status.textContent='Kontroluji čekající výzvy…';
  try{
+  if(!rematchId&&await hasPendingOutgoingDuel(nickname)){status.textContent='Tomuto hráči už máš odeslanou výzvu. Otevři Moje duely a klikni na „Spustit svůj pokus“. ';return}
+  status.textContent='Odesílám výzvu a připravuji společný kvíz…';
   const {data,error}=await db.rpc('pubkviz_duel_create',{p_nickname:nickname,p_rematch_of:rematchId});
   if(error)throw error;
   status.textContent='Výzva odeslána. Začíná tvůj pokus!';
