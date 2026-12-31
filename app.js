@@ -548,7 +548,7 @@ async function refreshDuels(force=false){
    const pair=pairStats.get(String(d.opponent_nickname||'').trim().toLocaleLowerCase('cs'))||{wins:0,losses:0,draws:0};
    const opponentName=String(d.opponent_nickname||'Neznámý soupeř').trim()||'Neznámý soupeř';
     const myName=String(profile?.nickname||'Ty').trim()||'Ty';
-    const headToHead=pair.wins+pair.losses+pair.draws>0?' · '+opponentName+': '+pair.losses+':'+pair.wins+(pair.draws?' · '+pair.draws+' rem.':''):'';
+    const headToHead=pair.wins+pair.losses+pair.draws>0?': '+pair.losses+':'+pair.wins+(pair.draws?' · '+pair.draws+' rem.':''):'';
 
    const state=pending?(d.incoming?'Čeká na tvoje přijetí':(d.my_done?'Odesláno · čeká na soupeře':'Odesláno · odehraj svůj pokus')):done?'Vyhodnoceno':accepted?(d.my_done?'Tvůj pokus hotový · čeká se na soupeře':'Čeká se na tebe'):'Odmítnuto';
    const result=done?(Number(d.my_score)>Number(d.opponent_score)?'Výhra':Number(d.my_score)<Number(d.opponent_score)?'Prohra':'Remíza'):'';
