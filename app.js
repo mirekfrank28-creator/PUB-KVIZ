@@ -2,9 +2,13 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const cfg=window.PUBKVIZ_CONFIG||{};
-const db=window.supabase?.createClient&&cfg.supabaseUrl&&cfg.supabasePublishableKey
- ?window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
- :null;
+let db=null,dbInitPromise=null,authInitPromise=null,profileLoadPromise=null,profileCreatePromise=null;
+function ensureDb(){if(db)return Promise.resolve(db);if(dbInitPromise)return dbInitPromise;dbInitPromise=(async()=>{
+ if(!cfg.supabaseUrl||!cfg.supabasePublishableKey)throw new Error('Chybí konfigurace databáze.');
+ const load=src=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.async=true;script.onload=()=>window.supabase?.createClient?resolve():reject(new Error('Supabase knihovna se nenačetla správně.'));script.onerror=()=>reject(new Error('CDN knihovny Supabase není dostupné.'));document.head.appendChild(script)});
+ if(!window.supabase?.createClient){try{await load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')}catch(e){if(!window.supabase?.createClient)await load('https://unpkg.com/@supabase/supabase-js@2')}}
+ db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return db;
+})().catch(e=>{dbInitPromise=null;throw e});return dbInitPromise;}
 let token=null,clock=null,deadline=0,locked=false,score=0,correct=0,answerTimer=null,user=null,profile=null,nicknameStep=false,starting=false,playMode='fun',registrationOpen=false,activeDuelId=null;
 let duelDetailOpen=false;
 const TOKEN_KEY='pubkviz_active_token_v1';
@@ -46,14 +50,11 @@ function friendlyError(error){
  return m;
 }
 async function ensureAuth(){
- if(!db)throw new Error('Databáze není dostupná.');
- let {data:{session}}=await db.auth.getSession();
- if(!session){
-  let pending=false;try{pending=localStorage.getItem('pubkviz_pending_signup')==='1'}catch{}
-  if(pending){user=null;return}
-  const {data,error}=await db.auth.signInAnonymously();if(error)throw error;session=data.session
- }
- user=session.user;
+ if(authInitPromise)return authInitPromise;
+ authInitPromise=(async()=>{await ensureDb();let {data:{session},error}=await db.auth.getSession();if(error)throw error;
+ if(!session){let pending=false;try{pending=localStorage.getItem('pubkviz_pending_signup')==='1'}catch{}if(pending){user=null;return}
+ const result=await db.auth.signInAnonymously();if(result.error)throw result.error;session=result.data.session}
+ user=session.user;})().finally(()=>{authInitPromise=null});return authInitPromise;
 }
 function renderAuthStatus(){
  const el=$('auth-status');if(!el||!user)return;
@@ -67,19 +68,14 @@ function renderAuthStatus(){
  else{el.textContent='Hraješ jako host. Registrací zabezpečíš přezdívku i historii.';}
 }
 async function loadProfile(){
- if(!user)return;
- const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,avatar_url,age,city,education,occupation,created_at').eq('user_id',user.id).maybeSingle();
- if(error)throw error;
- profile=data||null;
- if(!profile&&user.email&&user.user_metadata?.nickname){
-  const nickname=String(user.user_metadata.nickname).trim().replace(/\s+/g,' ');
-  if(nickname.length>=2&&nickname.length<=18){
-   const created=await db.from('player_profiles').insert({user_id:user.id,nickname}).select().single();
-   if(created.error)throw created.error;
-   profile=created.data;
-  }
- }
- renderAuthStatus();renderAccount();
+ if(profileLoadPromise)return profileLoadPromise;if(!user)return;
+ profileLoadPromise=(async()=>{await ensureDb();const uid=user.id;
+ const {data,error}=await db.from('player_profiles').select('user_id,nickname,avatar,avatar_url,age,city,education,occupation,created_at').eq('user_id',uid).maybeSingle();if(error)throw error;profile=data||null;
+ if(!profile&&user.email&&user.user_metadata?.nickname){const nickname=String(user.user_metadata.nickname).trim().replace(/\\s+/g,' ');
+ if(nickname.length>=2&&nickname.length<=18){const created=await db.from('player_profiles').insert({user_id:uid,nickname}).select().single();
+ if(created.error&&created.error.code!=='23505')throw created.error;
+ if(created.error){const existing=await db.from('player_profiles').select('user_id,nickname,avatar,avatar_url,age,city,education,occupation,created_at').eq('user_id',uid).maybeSingle();if(existing.error)throw existing.error;profile=existing.data||null}else profile=created.data}}
+ renderAuthStatus();renderAccount();})().finally(()=>{profileLoadPromise=null});return profileLoadPromise;
 }
 function openAuthModal(view='login'){
  const modal=$('auth-modal');if(!modal)return;
@@ -130,54 +126,30 @@ function renderAccount(){
   closeAuthModal();
  }
 }
-async function createProfile(){
- if(!db){say('Databáze není dostupná. Zkus to znovu.');return}
- const name=$('nickname').value.trim().replace(/\s+/g,' ');
+async function createProfileInner(){
+ await ensureDb();const name=$('nickname').value.trim().replace(/\\s+/g,' ');
  if(name.length<2||name.length>18){say('Přezdívka musí mít 2 až 18 znaků.');return}
  if(playMode==='competition'){
-  const email=$('competition-email').value.trim().toLowerCase();
-  const password=$('competition-password').value;
-  const confirm=$('competition-password-confirm').value;
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('competition-register-status').textContent='Zadej platný e-mail.';return}
-  if(password.length<8){$('competition-register-status').textContent='Heslo musí mít alespoň 8 znaků.';return}
-  if(password!==confirm){$('competition-register-status').textContent='Hesla se neshodují.';return}
-  const button=$('create-profile');button.disabled=true;button.textContent='Vytvářím účet…';
-  try{
-   let data,error;
-   if(user?.is_anonymous){
-    // Převod hostovského účtu na soutěžní zachová stejné user_id a dosavadní profil/historii.
-    ({data,error}=await db.auth.updateUser({email,password,data:{nickname:profile?.nickname||name}}));
-   }else{
-    ({data,error}=await db.auth.signUp({email,password,options:{data:{nickname:name},emailRedirectTo:authRedirectUrl()}}));
-   }
-   if(error)throw error;
-   if(data.user&&user?.is_anonymous){
-    user=data.user;
-    $('competition-register-status').textContent='Účet je propojený. Potvrď e-mail v doručené poště, potom se přihlas.';
-    say('Profil i historie zůstaly zachované. Ještě potvrď e-mail.');
-   }else if(data.session&&data.user){
-    user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{}
-    await loadProfile();
-    $('registration-box')?.classList.add('hidden');$('restore-box')?.classList.add('hidden');
-    say('Registrace je hotová. Spouštím soutěžní kvíz…');
-    await start();
-   }else{
-    try{localStorage.setItem('pubkviz_pending_signup','1')}catch{}
-    $('registration-box')?.classList.add('hidden');$('restore-box')?.classList.remove('hidden');
-    $('restore-status').textContent='Účet je vytvořen. Potvrď e-mail od Supabase a potom se přihlas e-mailem a heslem.';
-    say('Ještě potvrď e-mail. Potom se přihlas a tvá přezdívka se načte automaticky.');
-   }
-  }catch(e){$('competition-register-status').textContent=friendlyError(e);say(friendlyError(e))}
-  finally{button.disabled=false;button.innerHTML='Zaregistrovat se'}
-  return;
+ const email=$('competition-email').value.trim().toLowerCase(),password=$('competition-password').value,confirm=$('competition-password-confirm').value;
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){$('competition-register-status').textContent='Zadej platný e-mail.';return}
+ if(password.length<8){$('competition-register-status').textContent='Heslo musí mít alespoň 8 znaků.';return}
+ if(password!==confirm){$('competition-register-status').textContent='Hesla se neshodují.';return}
+ const button=$('create-profile');button.textContent='Vytvářím účet…';
+ try{let data,error;if(user?.is_anonymous)({data,error}=await db.auth.updateUser({email,password,data:{nickname:profile?.nickname||name}}));
+ else ({data,error}=await db.auth.signUp({email,password,options:{data:{nickname:name},emailRedirectTo:authRedirectUrl()}}));if(error)throw error;
+ if(data.user&&user?.is_anonymous){user=data.user;$('competition-register-status').textContent='Účet je propojený. Potvrď e-mail v doručené poště, potom se přihlas.';say('Profil i historie zůstaly zachované. Ještě potvrď e-mail.')}
+ else if(data.session&&data.user){user=data.user;try{localStorage.removeItem('pubkviz_pending_signup')}catch{}await loadProfile();$('registration-box')?.classList.add('hidden');$('restore-box')?.classList.add('hidden');say('Registrace je hotová. Spouštím soutěžní kvíz…');await start()}
+ else{try{localStorage.setItem('pubkviz_pending_signup','1')}catch{}$('registration-box')?.classList.add('hidden');$('restore-box')?.classList.remove('hidden');$('restore-status').textContent='Účet je vytvořen. Potvrď e-mail od Supabase a potom se přihlas e-mailem a heslem.';say('Ještě potvrď e-mail. Potom se přihlas a tvá přezdívka se načte automaticky.')}
+ }catch(e){$('competition-register-status').textContent=friendlyError(e);say(friendlyError(e))}return;
  }
- if(!user){try{await ensureAuth()}catch(e){say(friendlyError(e));return}}
- $('create-profile').disabled=true;
- try{
-  const {data,error}=await db.from('player_profiles').insert({user_id:user.id,nickname:name}).select().single();
-  if(error)throw error;profile=data;nicknameStep=false;renderAccount();say('Profil je připraven. Jdeme na to!');await start();
- }catch(e){say(friendlyError(e))}
- finally{$('create-profile').disabled=false}
+ if(!user)await ensureAuth();
+ const {data,error}=await db.from('player_profiles').insert({user_id:user.id,nickname:name}).select().single();
+ if(error&&error.code!=='23505')throw error;
+ if(error){const existing=await db.from('player_profiles').select('user_id,nickname,avatar,avatar_url,age,city,education,occupation,created_at').eq('user_id',user.id).maybeSingle();if(existing.error)throw existing.error;if(!existing.data)throw error;profile=existing.data}else profile=data;
+ nicknameStep=false;renderAccount();say('Profil je připraven. Jdeme na to!');await start();
+}
+async function createProfile(){if(profileCreatePromise)return profileCreatePromise;const button=$('create-profile');if(button)button.disabled=true;
+ profileCreatePromise=(async()=>{try{await createProfileInner()}catch(e){say(friendlyError(e));$('competition-register-status').textContent=friendlyError(e)}finally{if(button)button.disabled=false;profileCreatePromise=null}})();return profileCreatePromise;
 }
 async function loadHistory(){
  if(!profile)return;
@@ -874,7 +846,7 @@ async function init(){
  $('nickname')?.addEventListener('keydown',e=>{if(e.key==='Enter')createProfile()});
  let playerSearchTimer=null;
  $('player-search')?.addEventListener('input',e=>{clearTimeout(playerSearchTimer);const query=e.target.value;playerSearchTimer=setTimeout(()=>searchHallPlayers(query),250)});
- if(!db){clearTimeout(initStatusTimer);say('Nepodařilo se načíst herní databázi.');return}
+ try{await ensureDb()}catch(e){clearTimeout(initStatusTimer);say(friendlyError(e));return}
 
  // Public leaderboard RPC does not depend on the profile/auth bootstrap.
  board().catch(()=>{});
