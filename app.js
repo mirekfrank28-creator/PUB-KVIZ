@@ -463,13 +463,27 @@ async function searchHallPlayers(query){
  }catch(e){box.innerHTML='<div class="player-search-message">Vyhledávání se nepodařilo: '+esc(friendlyError(e))+'</div>'}
 }
 
+let duelLaunchPromise=null;
 async function launchDuelSession(sessionToken,duelId){
- if(starting)return;
- starting=true;activeDuelId=duelId;token=sessionToken;score=0;correct=0;
- try{localStorage.setItem(TOKEN_KEY,token);localStorage.setItem('pubkviz_active_duel_v1',duelId);localStorage.setItem('pubkviz_duel_token_'+duelId,sessionToken)}catch{}
- ensureGame();$('home')?.classList.add('hidden');$('game')?.classList.remove('hidden');document.body.classList.add('quiz-active');
- say('Duel připraven. Hodně štěstí!');await showPreGameCountdown();await loadQuestion();
- starting=false;
+ if(duelLaunchPromise)return duelLaunchPromise;
+ if(!sessionToken||!duelId){showAuthNotice('Server nepředal platnou herní relaci duelu. Obnov seznam duelů a zkus duel spustit znovu.','error');return}
+ duelLaunchPromise=(async()=>{
+  starting=true;activeDuelId=duelId;token=sessionToken;score=0;correct=0;locked=false;
+  try{
+   try{localStorage.setItem(TOKEN_KEY,token);localStorage.setItem('pubkviz_active_duel_v1',duelId);localStorage.setItem('pubkviz_duel_token_'+duelId,sessionToken)}catch(storageError){}
+   ensureGame();
+   const game=$('game');if(!game)throw new Error('Herní obrazovku se nepodařilo připravit.');
+   $('home')?.classList.add('hidden');game.classList.remove('hidden');document.body.classList.add('quiz-active');
+   say('Duel připraven. Hodně štěstí!');
+   await showPreGameCountdown();
+   await loadQuestion();
+  }catch(e){
+   stopClock();const message=friendlyError(e);
+   const game=$('game');if(game){game.classList.remove('hidden');game.innerHTML='<h2>Duel se nepodařilo spustit</h2><p class="hint">'+esc(message)+'</p><button type="button" class="primary" id="duel-retry">Zkusit znovu</button><button type="button" class="secondary" id="duel-home">Zpět na duely</button>';$('duel-retry').onclick=()=>launchDuelSession(sessionToken,duelId);$('duel-home').onclick=()=>endToHome('Duel zůstal uložený. Můžeš ho spustit znovu ze seznamu duelů.')}
+   say(message);
+  }finally{starting=false;duelLaunchPromise=null}
+ })();
+ return duelLaunchPromise;
 }
 async function createDuel(rematchId=null){
  const input=$('duel-opponent'),status=$('duel-create-status'),button=$('duel-challenge');
