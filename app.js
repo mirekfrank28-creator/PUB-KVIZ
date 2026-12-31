@@ -534,6 +534,49 @@ async function createDuel(rematchId=null){
  }
  finally{button.disabled=false}
 }
+let activeDuelChatId=null;
+function closeDuelChat(){
+ activeDuelChatId=null;
+ document.getElementById('duel-chat-overlay')?.remove();
+}
+async function loadDuelChat(duelId){
+ const list=document.getElementById('duel-chat-messages');
+ if(!list||activeDuelChatId!==duelId)return;
+ list.innerHTML='<p class="duel-chat-empty">Načítám konverzaci…</p>';
+ try{
+  const {data,error}=await db.rpc('pubkviz_duel_comments_list',{p_duel_id:duelId});
+  if(error)throw error;
+  if(activeDuelChatId!==duelId)return;
+  if(!Array.isArray(data)||!data.length){list.innerHTML='<p class="duel-chat-empty">Zatím tu nejsou žádné komentáře. Začni konverzaci.</p>';return}
+  list.innerHTML=data.map(m=>{
+   const mine=m.author_id===user?.id;
+   const when=m.created_at?new Date(m.created_at).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+   return '<div class="duel-chat-message '+(mine?'mine':'')+'"><div class="duel-chat-meta">'+esc(mine?'Ty':m.nickname||'Hráč')+' · '+esc(when)+'</div><div class="duel-chat-bubble">'+esc(m.message)+'</div></div>';
+  }).join('');
+  list.scrollTop=list.scrollHeight;
+ }catch(e){if(activeDuelChatId===duelId)list.innerHTML='<p class="duel-chat-empty">'+esc(friendlyError(e))+'</p>'}
+}
+function openDuelChat(duelId,opponentName){
+ closeDuelChat();activeDuelChatId=duelId;
+ const overlay=document.createElement('section');
+ overlay.id='duel-chat-overlay';overlay.className='duel-chat-overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Komentáře k duelu');
+ overlay.innerHTML='<div class="duel-chat-window"><header class="duel-chat-header"><div><strong>💬 Komentáře k duelu</strong><small>Ty a '+esc(opponentName)+'</small></div><button type="button" class="duel-chat-close" aria-label="Zavřít chat" title="Zavřít">×</button></header><div class="duel-chat-messages" id="duel-chat-messages"></div><form class="duel-chat-form"><textarea maxlength="1000" rows="2" placeholder="Napiš komentář…" aria-label="Text komentáře" required></textarea><button type="submit" class="primary">Odeslat</button></form></div>';
+ document.body.append(overlay);
+ overlay.querySelector('.duel-chat-close').addEventListener('click',closeDuelChat);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)closeDuelChat()});
+ const form=overlay.querySelector('.duel-chat-form'),field=form.querySelector('textarea'),send=form.querySelector('button');
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();const message=field.value.trim();if(!message||send.disabled)return;
+  send.disabled=true;
+  try{
+   const {error}=await db.rpc('pubkviz_duel_comment_send',{p_duel_id:duelId,p_message:message});
+   if(error)throw error;
+   field.value='';await loadDuelChat(duelId);
+  }catch(err){showAuthNotice(friendlyError(err),'error')}
+  finally{send.disabled=false;field.focus()}
+ });
+ loadDuelChat(duelId);
+}
 async function refreshDuels(force=false){
  const box=$('duel-list');if(!box||!db||!user)return;
  if(duelDetailOpen&&!force)return;
@@ -552,13 +595,14 @@ async function refreshDuels(force=false){
 
    const state=pending?(d.incoming?'Čeká na tvoje přijetí':(d.my_done?'Odesláno · čeká na soupeře':'Odesláno · odehraj svůj pokus')):done?'Vyhodnoceno':accepted?(d.my_done?'Tvůj pokus hotový · čeká se na soupeře':'Čeká se na tebe'):'Odmítnuto';
    const result=done?(Number(d.my_score)>Number(d.opponent_score)?'Výhra':Number(d.my_score)<Number(d.opponent_score)?'Prohra':'Remíza'):'';
-   return '<article class="duel-row"><div class="duel-row-top"><div><strong>⚔️ <button type="button" class="player-link" data-player="'+esc(myName)+'">'+esc(myName)+'</button> · <button type="button" class="player-link" data-player="'+esc(opponentName)+'">'+esc(opponentName)+'</button>'+headToHead+'</strong><small>'+state+'</small></div>'+(done?'<b class="duel-result '+(Number(d.my_score)>Number(d.opponent_score)?'is-win':Number(d.my_score)<Number(d.opponent_score)?'is-loss':'is-draw')+'">'+result+' · '+Number(d.my_score)+' : '+Number(d.opponent_score)+'</b>':'')+'</div><div class="duel-row-actions">'+(pending&&d.incoming?'<button type="button" class="primary" data-duel-accept="'+d.duel_id+'">Přijmout duel</button><button type="button" class="secondary" data-duel-decline="'+d.duel_id+'">Odmítnout</button>':'')+(cancelReady?'<button type="button" class="text-button duel-cancel" data-duel-cancel="'+d.duel_id+'">Zrušit výzvu</button>':(pending&&!d.incoming?'<small class="duel-cancel-wait">Zrušení dostupné po 1 hodině bez odpovědi soupeře.</small>':''))+(((pending&&!d.incoming&&!d.my_done)||(accepted&&!d.my_done))?'<button type="button" class="primary" data-duel-resume="'+d.duel_id+'">'+(pending?'Spustit svůj pokus':'Odehrát duel')+'</button>':'')+(done?'<button type="button" class="secondary" data-duel-detail="'+d.duel_id+'">Detail výsledku</button><button type="button" class="text-button" data-duel-rematch="'+d.duel_id+'" data-opponent="'+esc(d.opponent_nickname)+'">Odveta</button>':'')+'</div></article>';
+   return '<article class="duel-row"><div class="duel-row-top"><div><strong>⚔️ <button type="button" class="player-link" data-player="'+esc(myName)+'">'+esc(myName)+'</button> · <button type="button" class="player-link" data-player="'+esc(opponentName)+'">'+esc(opponentName)+'</button>'+headToHead+'</strong><small>'+state+'</small></div>'+(done?'<b class="duel-result '+(Number(d.my_score)>Number(d.opponent_score)?'is-win':Number(d.my_score)<Number(d.opponent_score)?'is-loss':'is-draw')+'">'+result+' · '+Number(d.my_score)+' : '+Number(d.opponent_score)+'</b>':'')+'</div><div class="duel-row-actions">'+(pending&&d.incoming?'<button type="button" class="primary" data-duel-accept="'+d.duel_id+'">Přijmout duel</button><button type="button" class="secondary" data-duel-decline="'+d.duel_id+'">Odmítnout</button>':'')+(cancelReady?'<button type="button" class="text-button duel-cancel" data-duel-cancel="'+d.duel_id+'">Zrušit výzvu</button>':(pending&&!d.incoming?'<small class="duel-cancel-wait">Zrušení dostupné po 1 hodině bez odpovědi soupeře.</small>':''))+(((pending&&!d.incoming&&!d.my_done)||(accepted&&!d.my_done))?'<button type="button" class="primary" data-duel-resume="'+d.duel_id+'">'+(pending?'Spustit svůj pokus':'Odehrát duel')+'</button>':'')+(done?'<button type="button" class="secondary" data-duel-detail="'+d.duel_id+'">Detail výsledku</button><button type="button" class="text-button" data-duel-chat="'+d.duel_id+'" data-opponent="'+esc(opponentName)+'">💬 Komentovat</button><button type="button" class="text-button" data-duel-rematch="'+d.duel_id+'" data-opponent="'+esc(d.opponent_nickname)+'">Odveta</button>':'')+'</div></article>';
   }).join('');
   box.querySelectorAll('[data-duel-accept]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {data,error}=await db.rpc('pubkviz_duel_accept',{p_duel_id:b.dataset.duelAccept});if(error)throw error;await refreshDuels();await launchDuelSession(data.session_token,data.duel_id)}catch(e){b.disabled=false;showAuthNotice(friendlyError(e),'error')}});
   box.querySelectorAll('[data-duel-decline]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const {error}=await db.rpc('pubkviz_duel_decline',{p_duel_id:b.dataset.duelDecline});if(error)throw error;await refreshDuels()}catch(e){b.disabled=false;showAuthNotice(friendlyError(e),'error')}});
   box.querySelectorAll('[data-duel-cancel]').forEach(b=>b.onclick=async()=>{if(!window.confirm('Opravdu chceš zrušit odeslanou výzvu?'))return;b.disabled=true;try{const {error}=await db.rpc('pubkviz_duel_cancel',{p_duel_id:b.dataset.duelCancel});if(error)throw error;await refreshDuels(true);showAuthNotice('Odeslaná výzva byla zrušena.','success')}catch(e){b.disabled=false;showAuthNotice(friendlyError(e),'error')}});
   box.querySelectorAll('[data-duel-resume]').forEach(b=>b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{let saved=null;try{saved=localStorage.getItem('pubkviz_duel_token_'+b.dataset.duelResume)}catch{};if(!saved){const {data,error}=await db.rpc('pubkviz_duel_resume',{p_duel_id:b.dataset.duelResume});if(error)throw error;saved=data?.session_token}if(!saved)throw new Error('Nepodařilo se obnovit herní relaci duelu.');await launchDuelSession(saved,b.dataset.duelResume)}catch(e){showAuthNotice(friendlyError(e),'error')}finally{b.disabled=false}});
   box.querySelectorAll('[data-duel-detail]').forEach(b=>b.onclick=()=>showDuelDetail(b.dataset.duelDetail));
+  box.querySelectorAll('[data-duel-chat]').forEach(b=>b.onclick=()=>openDuelChat(b.dataset.duelChat,b.dataset.opponent));
   box.querySelectorAll('.player-link[data-player]').forEach(b=>b.onclick=()=>openPublicProfile(b.dataset.player));
   box.querySelectorAll('[data-duel-rematch]').forEach(b=>b.onclick=()=>{const opponentInput=$('duel-opponent');if(opponentInput)opponentInput.value=b.dataset.opponent;createDuel(b.dataset.duelRematch)});
  }catch(e){box.innerHTML='<p class="hint">Duely se nepodařilo načíst: '+esc(friendlyError(e))+'</p>'}
