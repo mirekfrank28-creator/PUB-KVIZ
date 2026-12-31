@@ -926,3 +926,19 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
  .duel-chat-window{width:100%;height:min(78dvh,700px);min-height:320px;border-radius:20px}
  .duel-chat-close{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:50px;height:50px}
 }
+
+
+/* Mobile Safari chat composer sizing override */
+#duel-chat-overlay .duel-chat-window{box-sizing:border-box!important}
+#duel-chat-overlay .duel-chat-form{display:flex!important;flex-direction:row!important;align-items:flex-end!important;width:100%!important;box-sizing:border-box!important;gap:10px!important}
+#duel-chat-overlay .duel-chat-form textarea{display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;min-height:54px!important;max-height:120px!important;resize:none!important}
+#duel-chat-overlay .duel-chat-form button.primary{display:block!important;flex:0 0 auto!important;width:auto!important;min-width:112px!important;max-width:42%!important;box-sizing:border-box!important;margin:0!important}
+#duel-chat-overlay .duel-chat-close{position:absolute!important;right:10px!important;bottom:72px!important;width:48px!important;height:48px!important}
+#duel-chat-overlay .duel-chat-form{padding-right:62px!important}
+@media(max-width:600px){
+ #duel-chat-overlay .duel-chat-window{height:min(78dvh,700px)!important;min-height:320px!important}
+ #duel-chat-overlay .duel-chat-form{padding:10px 62px 10px 10px!important;gap:8px!important}
+ #duel-chat-overlay .duel-chat-form textarea{min-height:58px!important;font-size:16px!important}
+ #duel-chat-overlay .duel-chat-form button.primary{min-width:88px!important;max-width:38%!important;font-size:14px!important}
+ #duel-chat-overlay .duel-chat-close{right:10px!important;bottom:74px!important;width:44px!important;height:44px!important;font-size:28px!important}
+}
