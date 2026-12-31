@@ -943,4 +943,4 @@ body.duel-locked #duel-panel #duel-list{display:none!important}
  #duel-chat-overlay .duel-chat-close{right:10px!important;bottom:74px!important;width:44px!important;height:44px!important;font-size:28px!important}
 }
 
-.duel-ratio-help{display:block;margin:7px 2px 12px;color:#9eacc0;font-size:12px;line-height:1.45}
+.duel-ratio-help{margin:7px 2px 12px;color:#9eacc0;font-size:12px;line-height:1.45}.duel-ratio-help[hidden]{display:none!important}
